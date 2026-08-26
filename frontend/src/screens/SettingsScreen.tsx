@@ -1,0 +1,1689 @@
+import React, { useState, useEffect } from 'react';
+import { View, TouchableOpacity, ScrollView, Image, Switch, ActivityIndicator, TextInput, Alert, Platform, Modal } from 'react-native';
+import {
+  User, Bell, ShieldCheck, FileCheck, LogOut, ChevronRight,
+  Smartphone, Mail, Lock, Languages, Moon, Info, Menu, Settings,
+  Shield, Key, History, HelpCircle, ArrowRight, BadgeCheck, RefreshCw, X, ChevronLeft,
+  Camera, Zap, ChevronDown, Plus, CheckCircle2, Eye, EyeOff,
+  Phone, Building2, Clock, Globe
+} from 'lucide-react-native';
+import { useNavigation, useRoute, DrawerActions } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { FadeInDown, FadeInUp, FadeInRight, Layout } from 'react-native-reanimated';
+import { useAuth } from '../contexts/AuthContext';
+import { evaluatorService } from '../services/evaluatorService';
+import { T } from '../components/Typography';
+import { Colors, Radius, Space } from '../theme/tokens';
+import { LinearGradient } from 'expo-linear-gradient';
+import { AppHeader } from '../components/AppHeader';
+import { GuidelinesTab } from './GuidelinesTab';
+import { notificationService, NotificationPreferences } from '../services/notificationService';
+import { supabase } from '../lib/supabase';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { PREFIXES_TH, PREFIXES_EN, ACADEMIC_POSITIONS, THAI_UNIVERSITIES } from '../utils/constants';
+
+export default function SettingsScreen() {
+  const route = useRoute();
+  const navigation = useNavigation<any>();
+  const { profile, session, signOut, refreshProfile } = useAuth();
+  const [currentTab, setCurrentTab] = useState<'main' | 'profile' | 'notifications' | 'guidelines' | 'security' | 'help' | 'about'>('main');
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  useEffect(() => {
+    if (route.params && (route.params as any).tab) {
+      setCurrentTab((route.params as any).tab);
+    }
+  }, [route.params]);
+
+  const handleSignOut = () => {
+    setShowLogoutModal(true);
+  };
+
+  const renderContent = () => {
+    switch (currentTab) {
+      case 'profile': return <ProfileTab onBack={() => setCurrentTab('main')} />;
+      case 'notifications': return <NotificationsTab onBack={() => setCurrentTab('main')} />;
+      case 'guidelines': return <GuidelinesTab onBack={() => setCurrentTab('main')} />;
+      case 'security': return <SecurityTab onBack={() => setCurrentTab('main')} />;
+      case 'help': return <HelpTab onBack={() => setCurrentTab('main')} />;
+      case 'about': return <AboutTab onBack={() => setCurrentTab('main')} />;
+      default: return (
+        <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+          {/* Hero Profile Card */}
+          <Animated.View
+            entering={FadeInDown.duration(800)}
+            style={{ paddingHorizontal: 28, paddingTop: 20 }}
+          >
+            <LinearGradient
+              colors={['#A2CB8B', '#5A9E3A']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              className="rounded-[40px] p-8 shadow-xl shadow-green-200 relative overflow-hidden"
+            >
+              <View className="absolute -top-12 -right-12 w-48 h-48 bg-white/10 rounded-full" />
+              <View className="absolute -bottom-8 -left-8 w-32 h-32 bg-green-400/20 rounded-full" />
+
+              <View className="flex-row items-center gap-6">
+                <View className="relative">
+                  <View className="w-24 h-24 bg-white/20 rounded-[32px] items-center justify-center border-2 border-white/30 backdrop-blur-md overflow-hidden">
+                    {profile?.avatar_url ? (
+                      <Image source={{ uri: profile.avatar_url }} style={{ width: '100%', height: '100%', borderRadius: 30 }} resizeMode="cover" />
+                    ) : (
+                      <User size={48} color="white" />
+                    )}
+                  </View>
+                  <View className="absolute -bottom-1 -right-1 bg-emerald-500 w-8 h-8 rounded-full border-4 border-[#A2CB8B] items-center justify-center">
+                    <BadgeCheck size={14} color="white" />
+                  </View>
+                </View>
+                <View className="flex-1">
+                  <T.Display className="text-white text-2xl mb-1">{profile?.name || 'กรรมการประเมิน'}</T.Display>
+                  <View className="bg-white/20 self-start px-3 py-1 rounded-lg border border-white/10">
+                    <T.Label className="text-white/90 text-[11px] font-bold tracking-widest uppercase">ID : {(session?.user?.id || '').substring(0, 8) || 'REVIEWER'}</T.Label>
+                  </View>
+                </View>
+              </View>
+
+              <View className="h-px bg-white/10 w-full my-6" />
+
+              <View className="flex-row justify-between items-center">
+                <View>
+                  <T.Label className="text-white/60 mb-0.5">สถานะสมาชิก</T.Label>
+                  <T.Title className="text-white text-sm">Verified Reviewer</T.Title>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setCurrentTab('profile')}
+                  activeOpacity={0.8}
+                  className="bg-white px-5 py-2.5 rounded-xl shadow-sm"
+                >
+                  <T.Label className="text-green-600 font-bold">แก้ไขโปรไฟล์</T.Label>
+                </TouchableOpacity>
+              </View>
+            </LinearGradient>
+          </Animated.View>
+
+          {/* Settings Groups */}
+          <View className="px-6 mt-10">
+            <T.Label className="text-slate-400 mb-5 ml-2 font-bold tracking-widest uppercase">การจัดการระบบ</T.Label>
+
+            <View className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
+              <MenuRow
+                icon={User}
+                label="ข้อมูลส่วนตัว"
+                desc="อัปเดตข้อมูลและสังกัดของคุณ"
+                color="#5A9E3A"
+                onPress={() => setCurrentTab('profile')}
+                showBorder
+              />
+              <MenuRow
+                icon={Bell}
+                label="การแจ้งเตือน"
+                desc="ตั้งค่าการเตือนและข่าวสาร"
+                color="#F59E0B"
+                onPress={() => setCurrentTab('notifications')}
+                showBorder
+              />
+              <MenuRow
+                icon={FileCheck}
+                label="เกณฑ์การประเมิน"
+                desc="โครงสร้างคะแนนและเกณฑ์การตัดสิน"
+                color="#10B981"
+                onPress={() => setCurrentTab('guidelines')}
+                showBorder
+              />
+              <MenuRow
+                icon={Shield}
+                label="ความปลอดภัย"
+                desc="เปลี่ยนรหัสผ่านและการเข้าถึง"
+                color="#A2CB8B"
+                onPress={() => setCurrentTab('security')}
+              />
+            </View>
+
+            <T.Label className="text-slate-400 mb-5 mt-10 ml-2 font-bold tracking-widest uppercase">สนับสนุน</T.Label>
+            <View className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
+              <MenuRow
+                icon={HelpCircle}
+                label="ช่วยเหลือและคำแนะนำ"
+                desc="ติดต่อทีมงานหรือดูคำถามที่พบบ่อย"
+                color="#64748B"
+                onPress={() => setCurrentTab('help')}
+                showBorder
+              />
+              <MenuRow
+                icon={Info}
+                label="เกี่ยวกับแอปพลิเคชัน"
+                desc="เวอร์ชัน 1.2.0 (Build 85)"
+                color="#64748B"
+                onPress={() => setCurrentTab('about')}
+              />
+            </View>
+
+            {/* Logout Button */}
+            <TouchableOpacity
+              onPress={handleSignOut}
+              activeOpacity={0.7}
+              className="mt-10 mb-20 bg-rose-50 border border-rose-100 py-5 rounded-[24px] flex-row justify-center items-center gap-3"
+            >
+              <LogOut size={20} color="#E11D48" />
+              <T.Title className="text-rose-600 font-bold">ออกจากระบบ</T.Title>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      );
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+      {currentTab === 'main' && (
+        <AppHeader
+          title="ตั้งค่าระบบ"
+          subtitle="APP SETTINGS"
+          leftAction={{
+            icon: Menu,
+            onPress: () => navigation.dispatch(DrawerActions.openDrawer()),
+            accessibilityLabel: 'Open menu',
+          }}
+          rightAction={{
+            icon: Settings,
+            onPress: () => { },
+            accessibilityLabel: 'Settings',
+          }}
+        />
+      )}
+      {/* Custom Logout Confirmation Modal */}
+      <Modal visible={showLogoutModal} transparent animationType="fade" onRequestClose={() => setShowLogoutModal(false)}>
+        <View className="flex-1 bg-black/60 items-center justify-center px-6" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
+          <Animated.View
+            entering={FadeInUp.duration(300)}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 32,
+              padding: 32,
+              width: '100%',
+              maxWidth: 380,
+              alignItems: 'center',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 16 },
+              shadowOpacity: 0.15,
+              shadowRadius: 24,
+              elevation: 20,
+            }}
+          >
+            {/* Red Logout Icon Circle */}
+            <View
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 36,
+                backgroundColor: '#FEE2E2',
+                borderWidth: 1,
+                borderColor: '#FECACA',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 20,
+              }}
+            >
+              <LogOut size={32} color="#EF4444" />
+            </View>
+
+            {/* Title & Description */}
+            <T.Headline className="text-xl font-bold text-slate-800 text-center mb-2" style={{ textAlign: 'center', marginBottom: 8, fontFamily: 'Sarabun_700Bold' }}>
+              ออกจากระบบ
+            </T.Headline>
+            <T.ThaiBody className="text-sm text-slate-500 text-center leading-relaxed mb-8" style={{ textAlign: 'center', marginBottom: 28, fontFamily: 'Sarabun_400Regular' }}>
+              คุณต้องการออกจากระบบบัญชีกรรมการประเมินนี้ใช่หรือไม่?
+            </T.ThaiBody>
+
+            {/* Action Buttons */}
+            <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+              <TouchableOpacity
+                onPress={() => setShowLogoutModal(false)}
+                activeOpacity={0.7}
+                style={{
+                  flex: 1,
+                  paddingVertical: 14,
+                  borderRadius: 20,
+                  backgroundColor: '#F1F5F9',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <T.Title style={{ color: '#64748B', fontSize: 15, fontWeight: '700' }}>ยกเลิก</T.Title>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => {
+                  setShowLogoutModal(false);
+                  signOut();
+                }}
+                activeOpacity={0.85}
+                style={{
+                  flex: 1,
+                  paddingVertical: 14,
+                  borderRadius: 20,
+                  backgroundColor: '#EF4444',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  shadowColor: '#EF4444',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.25,
+                  shadowRadius: 8,
+                  elevation: 4,
+                }}
+              >
+                <T.Title style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>ยืนยัน</T.Title>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+
+      {renderContent()}
+    </SafeAreaView>
+  );
+}
+
+// --- Helper Components ---
+
+function MenuRow({ icon: Icon, label, desc, color, onPress, showBorder }: any) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.6}
+      className={`p-6 flex-row items-center gap-5 ${showBorder ? 'border-b border-slate-50' : ''}`}
+    >
+      <View className="w-14 h-14 rounded-2xl items-center justify-center shadow-sm" style={{ backgroundColor: `${color}15` }}>
+        <Icon size={26} color={color} strokeWidth={1.5} />
+      </View>
+      <View className="flex-1">
+        <T.Title className="text-slate-800 text-[17px] mb-1">{label}</T.Title>
+        <T.Label className="text-slate-400 text-[13px]">{desc}</T.Label>
+      </View>
+      <ChevronRight size={18} color="#CBD5E1" />
+    </TouchableOpacity>
+  );
+}
+
+function SubScreenHeader({ title, thaiTitle, onBack }: { title: string, thaiTitle: string, onBack: () => void }) {
+  return (
+    <AppHeader
+      title={thaiTitle}
+      subtitle={title.toUpperCase()}
+      leftAction={{
+        icon: ChevronLeft,
+        onPress: onBack,
+        accessibilityLabel: 'Go back',
+      }}
+    />
+  );
+}
+
+
+// --- Sub-Tabs ---
+
+const ProfileTab = ({ onBack }: any) => {
+  const { profile, session, refreshProfile } = useAuth();
+
+  const [title, setTitle] = useState(profile?.title || '');
+  const [titleEn, setTitleEn] = useState(profile?.title_en || '');
+  const [firstNameTh, setFirstNameTh] = useState(profile?.first_name_th || '');
+  const [lastNameTh, setLastNameTh] = useState(profile?.last_name_th || '');
+  const [firstNameEn, setFirstNameEn] = useState(profile?.first_name_en || '');
+  const [lastNameEn, setLastNameEn] = useState(profile?.last_name_en || '');
+  const [academicPosition, setAcademicPosition] = useState(profile?.academic_position || '');
+  const [institution, setInstitution] = useState(profile?.institution || '');
+  const [phone, setPhone] = useState(profile?.phone || '');
+  const [avatarUri, setAvatarUri] = useState<string | null>(profile?.avatar_url || null);
+  const [avatarFile, setAvatarFile] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  // States for Expertise
+  const [expertiseTags, setExpertiseTags] = useState<string[]>(profile?.expertise_tags || []);
+  const [showAddExpertiseModal, setShowAddExpertiseModal] = useState(false);
+  const [newExpertise, setNewExpertise] = useState('');
+  const [isAddingTag, setIsAddingTag] = useState(false);
+
+  // Sync state if profile changes
+  useEffect(() => {
+    if (profile) {
+      setTitle(profile.title || '');
+      setTitleEn(profile.title_en || '');
+      setFirstNameTh(profile.first_name_th || '');
+      setLastNameTh(profile.last_name_th || '');
+      setFirstNameEn(profile.first_name_en || '');
+      setLastNameEn(profile.last_name_en || '');
+      setAcademicPosition(profile.academic_position || '');
+      setInstitution(profile.institution || '');
+      setPhone(profile.phone || '');
+      setAvatarUri(profile.avatar_url || null);
+      setExpertiseTags(profile.expertise_tags || []);
+    }
+  }, [profile]);
+
+  const initials = profile?.name ? profile.name.split(' ').map(n => n[0]).join('').toUpperCase() : 'RE';
+  const reviewerIdShort = (session?.user?.id || '').substring(0, 8).toUpperCase() || 'REVIEWER';
+
+  const showAlert = (alertTitle: string, message: string, onPressOk?: () => void) => {
+    if (Platform.OS === 'web') {
+      window.alert(`${alertTitle}: ${message}`);
+      if (onPressOk) onPressOk();
+    } else {
+      Alert.alert(alertTitle, message, [
+        { text: 'ตกลง', onPress: onPressOk }
+      ]);
+    }
+  };
+
+  const handlePickImage = async () => {
+    if (Platform.OS === 'web') {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = async (e: any) => {
+        const file = e.target.files[0];
+        if (file) {
+          const uri = URL.createObjectURL(file);
+          setAvatarUri(uri);
+          setAvatarFile(file);
+        }
+      };
+      input.click();
+    }
+  };
+
+  // กรองเบอร์โทรศัพท์: รับเฉพาะตัวเลข 0-9 ตัดตัวอักษร อักขระพิเศษ และขีด (-) ออกทันที สูงสุด 10 หลัก
+  const handlePhoneChange = (text: string) => {
+    const numericOnly = text.replace(/[^0-9]/g, '').slice(0, 10);
+    setPhone(numericOnly);
+  };
+
+  // ตรวจสอบความถูกต้องของเบอร์โทรศัพท์: ว่างได้ แต่ถ้ากรอกต้องครบ 10 หลัก
+  const isPhoneValid = phone.trim() === '' || phone.length === 10;
+  const phoneError = (phone.length > 0 && phone.length < 10)
+    ? `กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก (ปัจจุบัน ${phone.length}/10 หลัก)`
+    : '';
+
+  // ตรวจสอบว่ามีการแก้ไขข้อมูลจริงหรือไม่
+  const hasChanges =
+    title !== (profile?.title || '') ||
+    titleEn !== (profile?.title_en || '') ||
+    firstNameTh !== (profile?.first_name_th || '') ||
+    lastNameTh !== (profile?.last_name_th || '') ||
+    firstNameEn !== (profile?.first_name_en || '') ||
+    lastNameEn !== (profile?.last_name_en || '') ||
+    academicPosition !== (profile?.academic_position || '') ||
+    institution !== (profile?.institution || '') ||
+    phone !== (profile?.phone || '') ||
+    avatarFile !== null;
+
+  const canSave = hasChanges && isPhoneValid && !isSaving;
+
+  const handleSave = async () => {
+    if (!canSave || !session?.user) return;
+    setIsSaving(true);
+    try {
+      let avatarUrl = profile?.avatar_url || null;
+
+      // 1. Upload avatar if a new one is selected
+      if (avatarFile) {
+        avatarUrl = await evaluatorService.uploadAvatar(session.user.id, avatarFile);
+      }
+
+      // 2. Update profile details in Supabase
+      await evaluatorService.updateProfile(session.user.id, {
+        title,
+        title_en: titleEn,
+        first_name_th: firstNameTh,
+        last_name_th: lastNameTh,
+        first_name_en: firstNameEn,
+        last_name_en: lastNameEn,
+        institution,
+        academic_position: academicPosition,
+        phone,
+        avatar_url: avatarUrl,
+      });
+
+      // 3. Refresh profile state globally
+      if (refreshProfile) {
+        await refreshProfile();
+      }
+
+      setShowSuccessModal(true);
+    } catch (err: any) {
+      console.error(err);
+      showAlert('เกิดข้อผิดพลาด', err.message || 'ไม่สามารถบันทึกข้อมูลได้');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAddExpertise = async () => {
+    if (!newExpertise.trim() || !session?.user) return;
+    setIsAddingTag(true);
+    try {
+      await evaluatorService.addExpertiseTag(session.user.id, newExpertise.trim());
+      if (refreshProfile) {
+        await refreshProfile();
+      }
+      setNewExpertise('');
+      setShowAddExpertiseModal(false);
+    } catch (err: any) {
+      console.error(err);
+      showAlert('เกิดข้อผิดพลาด', err.message || 'ไม่สามารถเพิ่มความเชี่ยวชาญได้');
+    } finally {
+      setIsAddingTag(false);
+    }
+  };
+
+  const handleRemoveExpertise = async (label: string) => {
+    if (!session?.user) return;
+
+    const removeAction = async () => {
+      try {
+        await evaluatorService.removeExpertiseTag(session.user.id, label);
+        if (refreshProfile) {
+          await refreshProfile();
+        }
+      } catch (err: any) {
+        console.error(err);
+        showAlert('เกิดข้อผิดพลาด', err.message || 'ไม่สามารถลบความเชี่ยวชาญได้');
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm(`คุณต้องการลบความเชี่ยวชาญ "${label}" ใช่หรือไม่?`);
+      if (confirmed) {
+        removeAction();
+      }
+      return;
+    }
+
+    Alert.alert(
+      'ยืนยันการลบ',
+      `คุณต้องการลบความเชี่ยวชาญ "${label}" ใช่หรือไม่?`,
+      [
+        { text: 'ยกเลิก', style: 'cancel' },
+        { text: 'ลบ', style: 'destructive', onPress: removeAction }
+      ]
+    );
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+      {/* Success Modal */}
+      <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => { }}>
+        <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+          <Animated.View
+            entering={FadeInUp}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 32,
+              padding: 40,
+              width: '100%',
+              maxWidth: 420,
+              alignItems: 'center',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 20 },
+              shadowOpacity: 0.2,
+              shadowRadius: 25,
+              elevation: 24,
+            }}
+          >
+            <View className="items-center mb-6" style={{ alignItems: 'center', marginBottom: 24 }}>
+              <View className="w-20 h-20 bg-emerald-100 rounded-full items-center justify-center mb-6" style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+                <CheckCircle2 size={40} color="#059669" />
+              </View>
+              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ textAlign: 'center', marginBottom: 8 }}>บันทึกข้อมูลสำเร็จ!</T.Headline>
+              <T.ThaiBody className="text-center text-slate-500 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular', textAlign: 'center' }}>
+                บันทึกผลการเปลี่ยนแปลงข้อมูลโปรไฟล์เรียบร้อยแล้ว
+              </T.ThaiBody>
+            </View>
+
+            <View style={{ width: '100%', marginTop: 8 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setShowSuccessModal(false);
+                  onBack();
+                }}
+                className="w-full py-5 rounded-[24px] items-center shadow-lg shadow-green-200"
+                style={{ backgroundColor: '#5A9E3A', width: '100%', borderRadius: 24, paddingVertical: 18, alignItems: 'center' }}
+              >
+                <T.Title color="white" style={{ color: '#FFFFFF' }}>กลับไปหน้าตั้งค่าระบบ</T.Title>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+
+      {/* Add Expertise Modal */}
+      <Modal visible={showAddExpertiseModal} transparent animationType="fade" onRequestClose={() => setShowAddExpertiseModal(false)}>
+        <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+          <Animated.View
+            entering={FadeInUp}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 32,
+              padding: 32,
+              width: '100%',
+              maxWidth: 420,
+              alignItems: 'center',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 20 },
+              shadowOpacity: 0.2,
+              shadowRadius: 25,
+              elevation: 24,
+            }}
+          >
+            <View className="items-center mb-6" style={{ alignItems: 'center', marginBottom: 20 }}>
+              <View className="w-16 h-16 bg-amber-100 rounded-full items-center justify-center mb-4" style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+                <Zap size={32} color="#D97706" fill="#D97706" />
+              </View>
+              <T.Headline className="text-xl text-center text-slate-800 mb-2" style={{ textAlign: 'center' }}>เพิ่มความเชี่ยวชาญ</T.Headline>
+              <T.ThaiBody className="text-center text-slate-500 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular', textAlign: 'center', fontSize: 13 }}>
+                ระบุความเชี่ยวชาญหรือสาขาวิชาที่คุณมีความชำนาญ
+              </T.ThaiBody>
+            </View>
+
+            <View style={{ width: '100%', marginBottom: 24 }}>
+              <View className="rounded-2xl px-4 py-1.5 border bg-white border-slate-200" style={{ borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, paddingHorizontal: 16 }}>
+                <TextInput
+                  value={newExpertise}
+                  onChangeText={setNewExpertise}
+                  placeholder="เช่น Machine Learning, UX/UI, IoT"
+                  placeholderTextColor="#CBD5E1"
+                  autoFocus
+                  className="text-slate-800 font-bold"
+                  style={{
+                    fontFamily: 'Sarabun_400Regular',
+                    color: '#1E293B',
+                    outlineStyle: 'none',
+                    paddingVertical: 10,
+                    fontSize: 15,
+                  } as any}
+                />
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setNewExpertise('');
+                  setShowAddExpertiseModal(false);
+                }}
+                className="flex-1 py-4 rounded-[20px] items-center border border-slate-200 bg-slate-50"
+                style={{ flex: 1, borderRadius: 20, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' }}
+              >
+                <T.Title className="text-slate-500 font-bold" style={{ color: '#64748B' }}>ยกเลิก</T.Title>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleAddExpertise}
+                disabled={isAddingTag || !newExpertise.trim()}
+                className="flex-1 py-4 rounded-[20px] items-center shadow-lg"
+                style={{
+                  flex: 1,
+                  backgroundColor: '#5A9E3A',
+                  borderRadius: 20,
+                  paddingVertical: 14,
+                  alignItems: 'center',
+                  opacity: (isAddingTag || !newExpertise.trim()) ? 0.7 : 1
+                }}
+              >
+                {isAddingTag ? (
+                  <ActivityIndicator color="white" size="small" />
+                ) : (
+                  <T.Title color="white" style={{ color: '#FFFFFF', fontWeight: 'bold' }}>เพิ่มข้อมูล</T.Title>
+                )}
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+
+      <SubScreenHeader title="Profile" thaiTitle="ข้อมูลส่วนตัว" onBack={onBack} />
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 20, paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+
+        {/* Top Profile Card */}
+        <Animated.View
+          entering={FadeInDown.duration(600)}
+          className="bg-white rounded-[40px] border border-slate-100 shadow-sm"
+          style={{ paddingTop: 28, paddingBottom: 22, paddingHorizontal: 24, alignItems: 'center', marginBottom: 16 }}
+        >
+          <View className="relative mb-4 self-center">
+            <View className="w-32 h-32 rounded-full bg-slate-50 items-center justify-center border-8 border-white shadow-xl shadow-slate-200 overflow-hidden">
+              {avatarUri ? (
+                <Image source={{ uri: avatarUri }} style={{ width: '100%', height: '100%', borderRadius: 9999 }} resizeMode="cover" />
+              ) : (
+                <T.Display className="text-green-600 text-3xl font-bold">{initials.substring(0, 2)}</T.Display>
+              )}
+            </View>
+            <TouchableOpacity
+              onPress={handlePickImage}
+              activeOpacity={0.8}
+              className="absolute bottom-0 right-0 w-11 h-11 rounded-full border-4 border-white items-center justify-center shadow-lg"
+              style={{ backgroundColor: '#5A9E3A' }}
+            >
+              <Camera size={18} color="white" />
+            </TouchableOpacity>
+          </View>
+          <T.Display className="text-slate-800 text-2xl mb-2.5 text-center font-bold">{profile?.name || 'Reviewer Name'}</T.Display>
+          <View
+            style={{
+              backgroundColor: '#F0FDF4',
+              paddingHorizontal: 20,
+              paddingVertical: 7,
+              borderRadius: 9999,
+              borderWidth: 1,
+              borderColor: '#DCFCE7',
+              alignSelf: 'center',
+              marginTop: 4,
+              marginBottom: 4,
+            }}
+          >
+            <T.Label style={{ color: '#16A34A', fontWeight: '700', fontSize: 13 }}>ID : REV-{reviewerIdShort}</T.Label>
+          </View>
+        </Animated.View>
+
+        {/* General Info Section */}
+        <View className="bg-white rounded-[40px] p-7 border border-slate-100 shadow-sm mb-5">
+          <View className="flex-row items-center gap-3 mb-5">
+            <User size={18} color="#5A9E3A" />
+            <T.Title className="text-lg">ข้อมูลทั่วไป</T.Title>
+          </View>
+
+          <View className="h-px bg-slate-50 w-full mb-6" />
+
+          {/* 1. คำนำหน้าชื่อ (ไทย) */}
+          <SearchableSelect
+            label="คำนำหน้าชื่อ (ไทย)"
+            value={title}
+            options={PREFIXES_TH}
+            placeholder="เลือก / พิมพ์คำนำหน้า"
+            onSelect={setTitle}
+          />
+
+          {/* 2. ชื่อจริง (ไทย) */}
+          <ProfileInput label="ชื่อจริง (ไทย)" value={firstNameTh} onChangeText={setFirstNameTh} placeholder="ชื่อจริงภาษาไทย" />
+
+          {/* 3. นามสกุล (ไทย) */}
+          <ProfileInput label="นามสกุล (ไทย)" value={lastNameTh} onChangeText={setLastNameTh} placeholder="นามสกุลภาษาไทย" />
+
+          {/* 4. คำนำหน้าชื่อ (อังกฤษ) */}
+          <SearchableSelect
+            label="คำนำหน้าชื่อ (อังกฤษ)"
+            value={titleEn}
+            options={PREFIXES_EN}
+            placeholder="Select / type title"
+            onSelect={setTitleEn}
+          />
+
+          {/* 5. ชื่อจริง (อังกฤษ) */}
+          <ProfileInput label="ชื่อจริง (อังกฤษ)" value={firstNameEn} onChangeText={setFirstNameEn} placeholder="First name" />
+
+          {/* 6. นามสกุล (อังกฤษ) */}
+          <ProfileInput label="นามสกุล (อังกฤษ)" value={lastNameEn} onChangeText={setLastNameEn} placeholder="Last name" />
+
+          {/* 7. ตำแหน่งทางวิชาการ */}
+          <SearchableSelect
+            label="ตำแหน่งทางวิชาการ"
+            value={academicPosition}
+            options={ACADEMIC_POSITIONS}
+            placeholder="เลือก / พิมพ์ตำแหน่ง"
+            onSelect={setAcademicPosition}
+          />
+
+          {/* 8. เบอร์โทรศัพท์ */}
+          <ProfileInput
+            label="เบอร์โทรศัพท์"
+            value={phone}
+            onChangeText={handlePhoneChange}
+            placeholder="08XXXXXXXX (เฉพาะตัวเลข 10 หลัก)"
+            keyboardType="numeric"
+            maxLength={10}
+            error={phoneError}
+            hint={!phoneError && phone ? "✓ กรอกครบ 10 หลักแล้ว" : "กรุณากรอกเฉพาะตัวเลข 10 หลัก ไม่ต้องใส่เครื่องหมายขีด (-)"}
+          />
+
+          {/* 9. มหาวิทยาลัย/หน่วยงาน (INSTITUTION) */}
+          <SearchableSelect
+            label="มหาวิทยาลัย/หน่วยงาน (INSTITUTION)"
+            value={institution}
+            options={THAI_UNIVERSITIES}
+            placeholder="เลือก / พิมพ์ชื่อสถาบัน"
+            onSelect={setInstitution}
+          />
+
+          {/* 10. อีเมล */}
+          <ProfileInput label="อีเมล" value={profile?.email || ''} disabled />
+        </View>
+
+        {/* Expertise Section */}
+        <View className="bg-white rounded-[40px] p-7 border border-slate-100 shadow-sm">
+          <View className="flex-row items-center gap-3 mb-5">
+            <Zap size={18} color="#F59E0B" fill="#F59E0B" />
+            <T.Title className="text-lg">ความเชี่ยวชาญ</T.Title>
+          </View>
+
+          <View className="h-px bg-slate-50 w-full mb-6" />
+
+          <View className="flex-row flex-wrap gap-3 mb-4">
+            {expertiseTags.map((tag) => (
+              <ExpertiseTag key={tag} label={tag} onRemove={() => handleRemoveExpertise(tag)} />
+            ))}
+
+            <TouchableOpacity
+              onPress={() => setShowAddExpertiseModal(true)}
+              className="flex-row items-center gap-2 px-5 py-3 rounded-2xl border border-slate-200 border-dashed bg-slate-50/50"
+            >
+              <Plus size={16} color="#94A3B8" />
+              <T.Label className="text-slate-500">เพิ่มความเชี่ยวชาญ</T.Label>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Dynamic Save Button: Dark green when has changes & valid, Light/Muted when no changes */}
+        <TouchableOpacity
+          onPress={handleSave}
+          disabled={!canSave}
+          activeOpacity={0.85}
+          className="mt-8 py-5 rounded-[28px] items-center flex-row justify-center gap-2.5"
+          style={{
+            backgroundColor: canSave ? '#5A9E3A' : '#E2E8F0',
+            shadowColor: canSave ? '#5A9E3A' : 'transparent',
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: canSave ? 0.35 : 0,
+            shadowRadius: 10,
+            elevation: canSave ? 5 : 0,
+          }}
+        >
+          {isSaving ? (
+            <>
+              <ActivityIndicator color="white" size="small" />
+              <T.Title className="text-white font-bold text-lg">กำลังบันทึก...</T.Title>
+            </>
+          ) : canSave ? (
+            <>
+              <CheckCircle2 size={20} color="white" />
+              <T.Title className="text-white font-bold text-lg">บันทึกการเปลี่ยนแปลง</T.Title>
+            </>
+          ) : (
+            <T.Title className="text-slate-400 font-bold text-lg">
+              {phoneError ? 'กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก' : 'ไม่มีการเปลี่ยนแปลง'}
+            </T.Title>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const ProfileInput = ({ label, value, onChangeText, disabled, placeholder, keyboardType, maxLength, error, hint }: any) => (
+  <View className="mb-5">
+    <View className="flex-row items-center justify-between mb-2 ml-1">
+      <T.Label className="text-slate-400 font-bold text-[12px] uppercase tracking-wider">{label}</T.Label>
+      {maxLength && !disabled && (
+        <T.Label className={`text-[11px] font-bold ${value?.length === maxLength ? 'text-emerald-600' : 'text-slate-400'}`}>
+          {value?.length || 0}/{maxLength}
+        </T.Label>
+      )}
+    </View>
+    <View className={`rounded-2xl px-5 py-1.5 border ${error ? 'border-rose-400 bg-rose-50/20' : (disabled ? 'bg-slate-50 border-slate-100' : 'bg-white border-slate-200')}`}>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        editable={!disabled}
+        placeholder={placeholder}
+        placeholderTextColor="#CBD5E1"
+        keyboardType={keyboardType}
+        maxLength={maxLength}
+        className="text-slate-800 font-bold"
+        style={{
+          fontFamily: 'Sarabun_400Regular',
+          color: disabled ? '#64748B' : '#1E293B',
+          outlineStyle: 'none',
+          paddingVertical: 8,
+          fontSize: 15,
+        } as any}
+      />
+    </View>
+    {error ? (
+      <T.Label className="text-rose-500 text-xs mt-1.5 ml-1 font-bold">⚠️ {error}</T.Label>
+    ) : hint ? (
+      <T.Label className={`text-xs mt-1.5 ml-1 ${value?.length === maxLength ? 'text-emerald-600 font-bold' : 'text-slate-400'}`}>{hint}</T.Label>
+    ) : null}
+  </View>
+);
+
+const ExpertiseTag = ({ label, onRemove }: { label: string; onRemove?: () => void }) => (
+  <View className="flex-row items-center gap-2 bg-green-50 px-5 py-3 rounded-2xl border border-green-100">
+    <T.Label className="text-green-700 font-bold">{label}</T.Label>
+    <TouchableOpacity onPress={onRemove} activeOpacity={0.6}>
+      <X size={14} color="#5A9E3A" strokeWidth={2.5} />
+    </TouchableOpacity>
+  </View>
+);
+
+const NotificationsTab = ({ onBack }: any) => {
+  const { session } = useAuth();
+  const [prefs, setPrefs] = useState<NotificationPreferences>({
+    user_id: session?.user?.id || '',
+    notify_all: true,
+    notify_announcements: true,
+    notify_article_updates: true,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    notificationService.fetchPreferences(session.user.id)
+      .then(p => {
+        if (p) setPrefs(p);
+      })
+      .catch(err => console.error('Error fetching preferences:', err))
+      .finally(() => setIsLoading(false));
+  }, [session?.user?.id]);
+
+  const handleToggle = async (key: keyof NotificationPreferences, value: boolean) => {
+    if (!session?.user) return;
+    const updated = { ...prefs, [key]: value };
+
+    // If turning off notify_all, turn off sub-preferences too
+    if (key === 'notify_all' && !value) {
+      updated.notify_announcements = false;
+      updated.notify_article_updates = false;
+    }
+
+    setPrefs(updated);
+    setIsSaving(true);
+    try {
+      await notificationService.updatePreferences(session.user.id, updated);
+    } catch (err) {
+      console.error('Failed to update preferences:', err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+      <SubScreenHeader title="Notifications" thaiTitle="การแจ้งเตือน" onBack={onBack} />
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 24, paddingBottom: 110 }}>
+        <View className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-sm relative">
+          {isLoading ? (
+            <View className="py-12 items-center justify-center">
+              <ActivityIndicator size="small" color="#5A9E3A" />
+              <T.Label color="#94A3B8" className="mt-4">กำลังโหลดการตั้งค่า...</T.Label>
+            </View>
+          ) : (
+            <>
+              <SwitchRow
+                label="เปิดการแจ้งเตือนทั้งหมด"
+                value={prefs.notify_all}
+                onValueChange={(v: boolean) => handleToggle('notify_all', v)}
+                icon={Bell}
+                color="#5A9E3A"
+              />
+              <SwitchRow
+                label="ข่าวสารจากผู้จัดงาน"
+                value={prefs.notify_announcements}
+                onValueChange={(v: boolean) => handleToggle('notify_announcements', v)}
+                icon={Info}
+                color="#F59E0B"
+                disabled={!prefs.notify_all}
+              />
+              <SwitchRow
+                label="การอัปเดตบทความใหม่"
+                value={prefs.notify_article_updates}
+                onValueChange={(v: boolean) => handleToggle('notify_article_updates', v)}
+                icon={FileCheck}
+                color="#10B981"
+                disabled={!prefs.notify_all}
+                last
+              />
+              {isSaving && (
+                <View className="absolute bottom-2 right-6 flex-row items-center gap-1.5 opacity-60">
+                  <ActivityIndicator size="small" color="#5A9E3A" style={{ transform: [{ scale: 0.7 }] }} />
+                  <T.Label color="#94A3B8" className="text-[11px]">กำลังบันทึก...</T.Label>
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const SecurityTab = ({ onBack }: any) => {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === 'web') {
+      window.alert(`${title}: ${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setErrorMessage('');
+    if (!newPassword || newPassword.length < 6) {
+      setErrorMessage('รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErrorMessage('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowSuccessModal(true);
+    } catch (err: any) {
+      console.error('Password change error:', err);
+      const msg = err.message || 'ไม่สามารถเปลี่ยนรหัสผ่านได้';
+      setErrorMessage(msg);
+      showAlert('เกิดข้อผิดพลาด', msg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+      {/* Success Modal */}
+      <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => setShowSuccessModal(false)}>
+        <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+          <Animated.View
+            entering={FadeInUp}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 32,
+              padding: 40,
+              width: '100%',
+              maxWidth: 420,
+              alignItems: 'center',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 20 },
+              shadowOpacity: 0.2,
+              shadowRadius: 25,
+              elevation: 24,
+            }}
+          >
+            <View className="items-center mb-6" style={{ alignItems: 'center', marginBottom: 24 }}>
+              <View className="w-20 h-20 bg-emerald-100 rounded-full items-center justify-center mb-6" style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+                <CheckCircle2 size={40} color="#059669" />
+              </View>
+              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ textAlign: 'center', marginBottom: 8 }}>เปลี่ยนรหัสผ่านสำเร็จ!</T.Headline>
+              <T.ThaiBody className="text-center text-slate-500 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular', textAlign: 'center' }}>
+                คุณสามารถใช้รหัสผ่านใหม่นี้ในการเข้าสู่ระบบครั้งต่อไป
+              </T.ThaiBody>
+            </View>
+
+            <View style={{ width: '100%', marginTop: 8 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setShowSuccessModal(false);
+                  onBack();
+                }}
+                className="w-full py-5 rounded-[24px] items-center shadow-lg shadow-green-200"
+                style={{ backgroundColor: '#5A9E3A', width: '100%', borderRadius: 24, paddingVertical: 18, alignItems: 'center' }}
+              >
+                <T.Title color="white" style={{ color: '#FFFFFF' }}>กลับไปหน้าตั้งค่าระบบ</T.Title>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+
+      <SubScreenHeader title="Security" thaiTitle="ความปลอดภัย" onBack={onBack} />
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 110 }}>
+        {/* Password Change Card */}
+        <Animated.View
+          entering={FadeInDown.duration(600)}
+          className="bg-white rounded-[36px] border border-slate-100 shadow-sm"
+          style={{ padding: 26, marginBottom: 24 }}
+        >
+          <View className="flex-row items-center gap-3 mb-5">
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
+              <Lock size={18} color="#5A9E3A" />
+            </View>
+            <T.Title className="text-lg font-bold text-slate-800">เปลี่ยนรหัสผ่าน</T.Title>
+          </View>
+
+          <View className="h-px bg-slate-50 w-full mb-6" />
+
+          {/* New Password Input */}
+          <View className="mb-5">
+            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</T.Label>
+            <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 relative">
+              <View style={{ marginRight: 12 }}>
+                <Key size={18} color="#94A3B8" />
+              </View>
+              <TextInput
+                className="flex-1 text-slate-800 font-bold text-[15px] pr-10"
+                style={{ fontFamily: 'Sarabun_400Regular' }}
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="••••••••"
+                placeholderTextColor="#CBD5E1"
+                secureTextEntry={!showNewPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                onPress={() => setShowNewPassword(!showNewPassword)}
+                style={{ position: 'absolute', right: 16 }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                {showNewPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Confirm Password Input */}
+          <View className="mb-5">
+            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">ยืนยันรหัสผ่านใหม่</T.Label>
+            <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 relative">
+              <View style={{ marginRight: 12 }}>
+                <Key size={18} color="#94A3B8" />
+              </View>
+              <TextInput
+                className="flex-1 text-slate-800 font-bold text-[15px] pr-10"
+                style={{ fontFamily: 'Sarabun_400Regular' }}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="••••••••"
+                placeholderTextColor="#CBD5E1"
+                secureTextEntry={!showConfirmPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                style={{ position: 'absolute', right: 16 }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                {showConfirmPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {errorMessage ? (
+            <T.Body style={{ color: '#EF4444', fontSize: 13, marginBottom: 12, marginLeft: 4 }}>
+              {errorMessage}
+            </T.Body>
+          ) : null}
+
+          <TouchableOpacity
+            onPress={handleChangePassword}
+            disabled={isSaving || !newPassword || !confirmPassword}
+            activeOpacity={0.85}
+            style={{
+              backgroundColor: '#5A9E3A',
+              width: '100%',
+              marginTop: 16,
+              marginBottom: 4,
+              paddingVertical: 15,
+              borderRadius: 22,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              shadowColor: '#5A9E3A',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.25,
+              shadowRadius: 8,
+              elevation: 4,
+              opacity: (isSaving || !newPassword || !confirmPassword) ? 0.6 : 1,
+            }}
+          >
+            {isSaving ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <T.Title style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>บันทึกรหัสผ่านใหม่</T.Title>
+            )}
+          </TouchableOpacity>
+        </Animated.View>
+
+        {/* Active Devices Card */}
+        <Animated.View
+          entering={FadeInDown.delay(200).duration(600)}
+          className="bg-white border border-slate-100 rounded-[36px] shadow-sm mb-10"
+          style={{ padding: 26 }}
+        >
+          <View className="flex-row items-center gap-3 mb-5">
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#FFFBEB', alignItems: 'center', justifyContent: 'center' }}>
+              <Smartphone size={18} color="#F59E0B" />
+            </View>
+            <T.Title className="text-lg font-bold text-slate-800">อุปกรณ์ที่ใช้งานอยู่</T.Title>
+          </View>
+
+          <View className="h-px bg-slate-50 w-full mb-6" />
+
+          <View className="flex-row items-center justify-between bg-slate-50 p-5 rounded-2xl border border-slate-100">
+            <View className="flex-row items-center gap-4">
+              <View className="w-12 h-12 bg-white rounded-2xl items-center justify-center border border-slate-100 shadow-sm">
+                <Smartphone size={22} color="#64748B" />
+              </View>
+              <View>
+                <T.Title className="text-[15px] font-bold text-slate-800">อุปกรณ์ปัจจุบัน</T.Title>
+                <T.Label className="text-emerald-500 font-bold text-[10px] mt-0.5">ACTIVE NOW</T.Label>
+              </View>
+            </View>
+          </View>
+        </Animated.View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const InputField = ({ label, value, placeholder, secure, icon: Icon, last }: any) => {
+  const [text, setText] = useState(value || '');
+  return (
+    <View className={last ? '' : 'mb-5'}>
+      <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">{label}</T.Label>
+      <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5">
+        <View style={{ marginRight: 12 }}>
+          <Icon size={18} color="#94A3B8" />
+        </View>
+        <TextInput
+          className="flex-1 text-slate-800 font-bold text-[15px]"
+          style={{ fontFamily: 'Sarabun_400Regular' }}
+          value={text}
+          onChangeText={setText}
+          placeholder={placeholder}
+          placeholderTextColor="#CBD5E1"
+          secureTextEntry={secure}
+        />
+      </View>
+    </View>
+  );
+};
+
+const SwitchRow = ({ label, value, onValueChange, icon: Icon, color, last, disabled }: any) => {
+  return (
+    <View
+      className={`flex-row items-center justify-between py-5 ${last ? '' : 'border-b border-slate-50'}`}
+      style={{ opacity: disabled ? 0.4 : 1 }}
+    >
+      <View className="flex-row items-center gap-4">
+        <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${color}10` }}>
+          <Icon size={20} color={color} />
+        </View>
+        <T.Title className="text-slate-700 text-[15px]">{label}</T.Title>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        trackColor={{ true: '#A2CB8B', false: Platform.OS === 'web' ? '#dfdfdf' : undefined }}
+      />
+    </View>
+  );
+};
+
+const HelpTab = ({ onBack }: { onBack: () => void }) => {
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+
+  const faqs = [
+    {
+      q: 'การประเมินรอบที่ 1 (Phase 1) ดำเนินการอย่างไร?',
+      a: 'เป็นการประเมินบทความฉบับเต็มแบบปิดบังข้อมูลผู้แต่ง (Double-Blind) โดยประเมินตาม 4 เกณฑ์หลัก (ความสำคัญ 10 คะแนน, ระเบียบวิธี 30 คะแนน, ผลการทดลอง 40 คะแนน, การเขียนอ้างอิง 20 คะแนน รวม 100 คะแนน) และเลือกผลการตัดสิน Accept / Revision / Reject พร้อมกรอกข้อเสนอแนะหรือแนบไฟล์เพิ่มเติมได้'
+    },
+    {
+      q: 'การประเมินรอบที่ 2 (Phase 2) หน้างานดำเนินการอย่างไร?',
+      a: 'เป็นการประเมินการนำเสนอสดในห้องประชุมตามเกณฑ์ 5 ข้อ (ความคิดสร้างสรรค์, ระเบียบวิธี, ประโยชน์, คุณภาพบทความ, การนำเสนอและการตอบคำถาม ข้อละ 20 คะแนน รวม 100 คะแนน) โดยระบบจะแสดงรายชื่อประธานกรรมการและกรรมการร่วมในห้องประชุมนั้นๆ'
+    },
+    {
+      q: 'หากส่งผลการประเมินแล้วต้องการแก้ไขคะแนน ต้องทำอย่างไร?',
+      a: 'หากอยู่ในช่วงเวลาที่เปิดให้ประเมินและต้องการแก้ไขผลคะแนนที่ส่งไปแล้ว กรุณาติดต่อผู้ดูแลระบบ (Admin) หรือฝ่ายประสานงาน เพื่อขอเปิดสิทธิ์ให้แก้ไขข้อมูลในระบบ'
+    },
+    {
+      q: 'กรณีไฟล์บทความเปิดไม่ได้หรือไฟล์ไม่สมบูรณ์?',
+      a: 'หากพบปัญหาไฟล์ PDF หรือ Word ไม่สามารถเปิดได้ สามารถแจ้งฝ่ายประสานงานเพื่อตรวจสอบและอัปโหลดไฟล์ฉบับสมบูรณ์ให้ใหม่ได้ทันที'
+    },
+    {
+      q: 'ต้องการเปลี่ยนรหัสผ่านหรือลืมรหัสผ่าน?',
+      a: 'ท่านสามารถเปลี่ยนรหัสผ่านได้ที่เมนู "ความปลอดภัย" ในหน้าตั้งค่า หรือหากไม่สามารถเข้าสู่ระบบได้ สามารถแจ้งฝ่ายประสานงานเพื่อขอรับลิงก์ตั้งรหัสผ่านใหม่ทางอีเมล'
+    },
+  ];
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+      <SubScreenHeader title="Help & Support" thaiTitle="ช่วยเหลือและคำแนะนำ" onBack={onBack} />
+      <ScrollView
+        style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }}
+        contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Contact Info Card */}
+        <Animated.View
+          entering={FadeInDown.duration(600)}
+          style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            padding: 24,
+            marginBottom: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
+              <Phone size={22} color="#5A9E3A" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
+                ติดต่อทีมงานและฝ่ายประสานงาน
+              </T.Title>
+              <T.Label style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>
+                Direct Support สำหรับคณะกรรมการ
+              </T.Label>
+            </View>
+          </View>
+
+          <View style={{ gap: 14 }}>
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+              <Phone size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>โทรศัพท์</T.Label>
+                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>044-611221 ต่อ 6611, 6612</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'Sarabun_400Regular' }}>โทรสาร: 044-611221-858</T.ThaiBody>
+              </View>
+            </View>
+
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+              <Mail size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>อีเมลประสานงาน</T.Label>
+                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>comsci_bru@hotmail.com</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'Sarabun_400Regular' }}>ติดต่อสอบถามทางอีเมล</T.ThaiBody>
+              </View>
+            </View>
+
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+              <Clock size={20} color="#D97706" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>เวลาทำการ</T.Label>
+                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>จันทร์ - ศุกร์ 08:30 - 16:30 น.</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#B45309', fontWeight: '600', marginTop: 2, fontFamily: 'Sarabun_500Medium' }}>ปิดวันหยุดนักขัตฤกษ์</T.ThaiBody>
+              </View>
+            </View>
+
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+              <Building2 size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>สถานที่ติดต่อ</T.Label>
+                <T.Title style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginTop: 2, lineHeight: 22 }}>มหาวิทยาลัยราชภัฏบุรีรัมย์ อาคาร 5 ชั้น 2 สาขาวิชาวิทยาการคอมพิวเตอร์</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 4, lineHeight: 20, fontFamily: 'Sarabun_400Regular' }}>439 ถนน จิระ ตำบลในเมือง อำเภอเมือง จังหวัดบุรีรัมย์ 31000</T.ThaiBody>
+              </View>
+            </View>
+          </View>
+        </Animated.View>
+
+        {/* FAQ Section */}
+        <Animated.View
+          entering={FadeInDown.delay(150).duration(600)}
+          style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            padding: 24,
+            marginBottom: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' }}>
+              <HelpCircle size={22} color="#3B82F6" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
+                คำถามที่พบบ่อย (FAQ)
+              </T.Title>
+              <T.Label style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>
+                คำแนะนำและวิธีแก้ปัญหาเบื้องต้น
+              </T.Label>
+            </View>
+          </View>
+
+          <View style={{ gap: 12 }}>
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <TouchableOpacity
+                  key={idx}
+                  activeOpacity={0.85}
+                  onPress={() => setOpenFaq(isOpen ? null : idx)}
+                  style={{
+                    padding: 16,
+                    borderRadius: 20,
+                    borderWidth: 1,
+                    backgroundColor: isOpen ? '#ECFDF5' : '#F8FAFC',
+                    borderColor: isOpen ? '#A7F3D0' : '#E2E8F0',
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <T.Title style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, lineHeight: 22 }}>
+                      {{ ...faq }.q}
+                    </T.Title>
+                    <ChevronDown size={18} color={isOpen ? '#5A9E3A' : '#94A3B8'} style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }} />
+                  </View>
+                  {isOpen && (
+                    <T.ThaiBody style={{ fontSize: 13, color: '#334155', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#D1FAE5', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>
+                      {faq.a}
+                    </T.ThaiBody>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </Animated.View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const AboutTab = ({ onBack }: { onBack: () => void }) => {
+  const [conferenceName, setConferenceName] = useState('BRICC Festival 2027');
+  const [conferenceTheme, setConferenceTheme] = useState('The 10th Buriram Rajabhat Conference');
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const { data } = await supabase.from('system_settings').select('config_json').single();
+        if (data?.config_json?.conference?.name) {
+          setConferenceName(data.config_json.conference.name);
+        }
+        if (data?.config_json?.conference?.theme || data?.config_json?.conference?.subtitle) {
+          setConferenceTheme(data.config_json.conference.theme || data.config_json.conference.subtitle);
+        }
+      } catch (e) {}
+    };
+    loadSettings();
+  }, []);
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+      <SubScreenHeader title="About Application" thaiTitle="เกี่ยวกับแอปพลิเคชัน" onBack={onBack} />
+      <ScrollView
+        style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }}
+        contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 1. Brand Header Card */}
+        <Animated.View
+          entering={FadeInDown.duration(600)}
+          style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            padding: 28,
+            alignItems: 'center',
+            marginBottom: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View
+            style={{
+              width: 88,
+              height: 88,
+              borderRadius: 24,
+              backgroundColor: '#ECFDF5',
+              borderWidth: 1,
+              borderColor: '#D1FAE5',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 18,
+              padding: 8,
+            }}
+          >
+            <Image
+              source={require('../../assets/bru-web-logo-en.png')}
+              resizeMode="contain"
+              style={{ width: 64, height: 64 }}
+            />
+          </View>
+          <T.Headline
+            style={{
+              fontSize: 20,
+              fontFamily: 'Sarabun_700Bold',
+              color: '#0F172A',
+              textAlign: 'center',
+              marginBottom: 6,
+              lineHeight: 28,
+            }}
+          >
+            {conferenceName}
+          </T.Headline>
+          <T.ThaiBody
+            style={{
+              fontSize: 14,
+              color: '#64748B',
+              textAlign: 'center',
+              fontFamily: 'Sarabun_500Medium',
+              marginBottom: 16,
+            }}
+          >
+            {conferenceTheme}
+          </T.ThaiBody>
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingVertical: 6,
+              borderRadius: 20,
+              backgroundColor: '#D1FAE5',
+              borderWidth: 1,
+              borderColor: '#A7F3D0',
+            }}
+          >
+            <T.Label style={{ fontSize: 12, fontWeight: '700', color: '#065F46' }}>
+              เวอร์ชัน 1.2.0 (Build 85) • v2.0.4
+            </T.Label>
+          </View>
+        </Animated.View>
+
+        {/* 2. System Overview Card */}
+        <Animated.View
+          entering={FadeInDown.delay(100).duration(600)}
+          style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            padding: 24,
+            marginBottom: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 14,
+                backgroundColor: '#ECFDF5',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Info size={20} color="#5A9E3A" />
+            </View>
+            <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
+              เกี่ยวกับระบบ
+            </T.Title>
+          </View>
+          <T.ThaiBody
+            style={{
+              fontSize: 14,
+              color: '#475569',
+              lineHeight: 26,
+              fontFamily: 'Sarabun_400Regular',
+            }}
+          >
+            ระบบสารสนเทศสำหรับการบริหารจัดการและประเมินบทความวิจัย การประชุมวิชาการระดับชาติและนานาชาติ มหาวิทยาลัยราชภัฏบุรีรัมย์ พัฒนาขึ้นเพื่ออำนวยความสะดวกแก่ผู้ทรงคุณวุฒิในการประเมินบทความวิจัยได้อย่างรวดเร็ว โปร่งใส และมีประสิทธิภาพ
+          </T.ThaiBody>
+        </Animated.View>
+
+        {/* 3. System Highlights Card */}
+        <Animated.View
+          entering={FadeInDown.delay(200).duration(600)}
+          style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            padding: 24,
+            marginBottom: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 14,
+                backgroundColor: '#FEF3C7',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Zap size={20} color="#D97706" />
+            </View>
+            <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
+              จุดเด่นของระบบ
+            </T.Title>
+          </View>
+
+          <View style={{ gap: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
+              <CheckCircle2 size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Title style={{ fontSize: 15, fontFamily: 'Sarabun_700Bold', color: '#0F172A', marginBottom: 4 }}>
+                  Double-Blind Peer Review
+                </T.Title>
+                <T.ThaiBody style={{ fontSize: 13, color: '#64748B', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>
+                  ปิดบังข้อมูลชื่อผู้แต่งและสังกัดเพื่อความเป็นกลางทางวิชาการ
+                </T.ThaiBody>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
+              <CheckCircle2 size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Title style={{ fontSize: 15, fontFamily: 'Sarabun_700Bold', color: '#0F172A', marginBottom: 4 }}>
+                  Real-time Scoring & Calculation
+                </T.Title>
+                <T.ThaiBody style={{ fontSize: 13, color: '#64748B', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>
+                  คำนวณและประมวลผลคะแนนตามเกณฑ์มาตรฐานอย่างแม่นยำ
+                </T.ThaiBody>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
+              <CheckCircle2 size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Title style={{ fontSize: 15, fontFamily: 'Sarabun_700Bold', color: '#0F172A', marginBottom: 4 }}>
+                  On-site Presentation Evaluation
+                </T.Title>
+                <T.ThaiBody style={{ fontSize: 13, color: '#64748B', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>
+                  รองรับการประเมินสดในห้องประชุม พร้อมตารางและข้อมูลคณะกรรมการ
+                </T.ThaiBody>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+              <CheckCircle2 size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T.Title style={{ fontSize: 15, fontFamily: 'Sarabun_700Bold', color: '#0F172A', marginBottom: 4 }}>
+                  Cross-Platform Sync
+                </T.Title>
+                <T.ThaiBody style={{ fontSize: 13, color: '#64748B', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>
+                  เชื่อมโยงข้อมูลแบบไร้รอยต่อทั้งบน Web Application และ Mobile App
+                </T.ThaiBody>
+              </View>
+            </View>
+          </View>
+        </Animated.View>
+
+        {/* 4. Copyright Card */}
+        <Animated.View
+          entering={FadeInDown.delay(300).duration(600)}
+          style={{
+            backgroundColor: '#F1F5F9',
+            borderRadius: 24,
+            padding: 22,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            alignItems: 'center',
+            marginBottom: 20,
+          }}
+        >
+          <T.Title
+            style={{
+              fontSize: 13,
+              fontFamily: 'Sarabun_700Bold',
+              color: '#334155',
+              textAlign: 'center',
+              lineHeight: 22,
+              marginBottom: 6,
+            }}
+          >
+            สาขาวิชาวิทยาการคอมพิวเตอร์ และ สถาบันวิจัยและพัฒนา มหาวิทยาลัยราชภัฏบุรีรัมย์
+          </T.Title>
+          <T.Label
+            style={{
+              fontSize: 11,
+              color: '#94A3B8',
+              textAlign: 'center',
+              fontFamily: 'Lato_700Bold',
+              letterSpacing: 0.3,
+            }}
+          >
+            Copyright © 2026-2027 Buriram Rajabhat University. All rights reserved.
+          </T.Label>
+        </Animated.View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+

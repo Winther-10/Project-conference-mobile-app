@@ -1,0 +1,1499 @@
+import React, { useState } from 'react';
+import { 
+  Mail, Key, Eye, EyeOff, GraduationCap, Shield, Lock, ArrowRight,
+  LayoutDashboard, ClipboardList, User, Bell, ChevronRight, 
+  Flame, Zap, CheckCircle2, History, RefreshCw, Menu, Home, Trophy,
+  FileText, Calendar, Edit, ChevronLeft, Clock, AlertCircle, Send, LogOut,
+  Settings, Award, BookOpen, Download, FileCheck, Scale, Video, MessageSquare,
+  MapPin, Filter, ChevronDown, UserSearch, Tag, Banknote, X, Plus, Cast, FileDiff, ShieldCheck,
+  Camera, Save, Smartphone, PlayCircle
+} from 'lucide-react';
+
+const ReviewerMobileApp = () => {
+  const [currentScreen, setCurrentScreen] = useState('login'); // login, main, review-p1, review-p2, success
+  const [selectedPaper, setSelectedPaper] = useState(null);
+  const [submittedPaper, setSubmittedPaper] = useState(null);
+  
+  const handleReviewPhase1 = (paper) => {
+      setSelectedPaper(paper);
+      setCurrentScreen('review-p1');
+  };
+
+  const handleReviewPhase2 = (paper) => {
+      setSelectedPaper(paper);
+      setCurrentScreen('review-p2');
+  };
+
+  const handleSubmitSuccess = (paper) => {
+      setSubmittedPaper(paper);
+      setCurrentScreen('success');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-200 flex items-center justify-center p-4 font-['Kanit']">
+      <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+      
+      {/* Mobile Device Frame */}
+      <div className="w-[390px] h-[844px] bg-slate-50 rounded-[3rem] border-[14px] border-slate-900 overflow-hidden relative shadow-2xl flex flex-col shadow-slate-400/50 ring-4 ring-slate-300">
+        {/* Dynamic Island (Notch) */}
+        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-7 bg-slate-900 rounded-b-3xl z-50"></div>
+        
+        {/* Screens */}
+        {currentScreen === 'login' && <LoginScreen onLogin={() => setCurrentScreen('main')} />}
+        
+        {currentScreen === 'main' && (
+            <MainLayout 
+                onLogout={() => setCurrentScreen('login')} 
+                onReviewP1={handleReviewPhase1} 
+                onReviewP2={handleReviewPhase2} 
+            />
+        )}
+        
+        {currentScreen === 'review-p1' && <ReviewScreenPhase1 onBack={() => setCurrentScreen('main')} onSubmitSuccess={handleSubmitSuccess} paper={selectedPaper} />}
+        {currentScreen === 'review-p2' && <ReviewScreenPhase2 onBack={() => setCurrentScreen('main')} onSubmitSuccess={handleSubmitSuccess} paper={selectedPaper} />}
+        
+        {currentScreen === 'success' && <SubmissionSuccessScreen paper={submittedPaper} onDashboard={() => setCurrentScreen('main')} />}
+
+        {/* Home Indicator */}
+        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-32 h-1.5 bg-slate-300 rounded-full z-50 pointer-events-none"></div>
+      </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      `}} />
+    </div>
+  );
+};
+
+// ==========================================
+// 1. LOGIN SCREEN
+// ==========================================
+const LoginScreen = ({ onLogin }) => {
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <div className="flex-1 bg-[#0F172A] relative flex flex-col justify-center px-8">
+      <div className="absolute -top-20 -right-20 w-64 h-64 bg-blue-500 rounded-full blur-[80px] opacity-20"></div>
+      <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-amber-500 rounded-full blur-[80px] opacity-20"></div>
+      
+      <div className="relative z-10">
+        <div className="flex justify-center mb-8">
+          <div className="w-20 h-20 bg-gradient-to-br from-amber-400 to-amber-600 rounded-3xl flex items-center justify-center shadow-lg shadow-amber-900/40">
+            <GraduationCap size={40} className="text-white" />
+          </div>
+        </div>
+
+        <div className="text-center mb-10">
+          <h2 className="text-2xl font-bold text-white mb-1">IC-Sci 2025</h2>
+          <h1 className="text-3xl font-black text-amber-400">Reviewer Portal</h1>
+        </div>
+
+        <div className="bg-white rounded-3xl p-6 shadow-xl">
+          <div className="space-y-4 mb-6">
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Academic Email</label>
+              <div className="relative">
+                <input type="email" placeholder="name@university.ac.th" className="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"/>
+                <Mail size={18} className="absolute left-3.5 top-3.5 text-slate-400" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Password</label>
+              <div className="relative">
+                <input type={showPassword ? "text" : "password"} placeholder="••••••••" className="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"/>
+                <Key size={18} className="absolute left-3.5 top-3.5 text-slate-400" />
+                <button onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-3.5 text-slate-400">
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button onClick={onLogin} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-200 transition-all active:scale-95 flex items-center justify-center gap-2">
+            <Shield size={18} /> Secure Login
+          </button>
+        </div>
+
+        <div className="mt-8 text-center">
+           <button className="text-xs font-bold text-amber-500 hover:text-amber-400 flex items-center justify-center gap-1 mx-auto transition-colors">
+              Activate Account <ArrowRight size={14} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==========================================
+// 2. MAIN LAYOUT & BOTTOM NAVIGATION
+// ==========================================
+const MainLayout = ({ onLogout, onReviewP1, onReviewP2 }) => {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [subTab, setSubTab] = useState(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const renderContent = () => {
+      if (subTab === 'profile') return <ProfileTab onBack={() => setSubTab(null)} />;
+      if (subTab === 'notifications') return <NotificationsTab onBack={() => setSubTab(null)} />;
+      if (subTab === 'guidelines') return <GuidelinesTab onBack={() => setSubTab(null)} />;
+      if (subTab === 'security') return <SecurityTab onBack={() => setSubTab(null)} />;
+      
+      switch(activeTab) {
+          case 'dashboard': return <DashboardTab onNavigate={setActiveTab} onSubNavigate={setSubTab} onReview={onReviewP1} onOpenDrawer={() => setIsDrawerOpen(true)} />;
+          case 'assignments': return <AssignmentsTab onReviewP1={onReviewP1} onReviewP2={onReviewP2} onOpenDrawer={() => setIsDrawerOpen(true)} />;
+          case 'history': return <HistoryTab onOpenDrawer={() => setIsDrawerOpen(true)} />;
+          case 'settings': return <SettingsTab onSubNavigate={setSubTab} onLogout={onLogout} onOpenDrawer={() => setIsDrawerOpen(true)} />;
+          default: return <DashboardTab />;
+      }
+  };
+
+  return (
+    <div className="flex-1 flex flex-col bg-slate-50 relative overflow-hidden">
+      
+      {/* Side Drawer (Hamburger Menu) */}
+      {isDrawerOpen && (
+        <div className="absolute inset-0 z-[100] flex animate-in fade-in duration-200">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsDrawerOpen(false)}></div>
+          <div className="w-72 bg-white h-full relative z-10 flex flex-col shadow-2xl animate-in slide-in-from-left-full duration-300">
+            <div className="p-6 pt-14 bg-slate-900 text-white">
+              <div className="w-16 h-16 bg-indigo-500 rounded-full flex items-center justify-center text-2xl font-bold mb-4 border-2 border-indigo-300 shadow-lg">
+                 SJ
+              </div>
+              <h2 className="font-bold text-lg">Dr. Somchai Jaidee</h2>
+              <p className="text-xs text-slate-400">Reviewer Panel</p>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto py-4">
+               <DrawerItem icon={Home} label="หน้าหลัก" onClick={() => { setActiveTab('dashboard'); setIsDrawerOpen(false); }} />
+               <DrawerItem icon={ClipboardList} label="งานตรวจทั้งหมด" onClick={() => { setActiveTab('assignments'); setIsDrawerOpen(false); }} />
+               <DrawerItem icon={History} label="ประวัติการทำงาน" onClick={() => { setActiveTab('history'); setIsDrawerOpen(false); }} />
+               <div className="h-px bg-slate-100 my-2 mx-4"></div>
+               <DrawerItem icon={User} label="โปรไฟล์ของฉัน" onClick={() => { setSubTab('profile'); setIsDrawerOpen(false); }} />
+               <DrawerItem icon={BookOpen} label="คู่มือผู้ประเมิน" onClick={() => { setSubTab('guidelines'); setIsDrawerOpen(false); }} />
+               <DrawerItem icon={Settings} label="ตั้งค่าระบบ" onClick={() => { setActiveTab('settings'); setIsDrawerOpen(false); }} />
+            </div>
+
+            <div className="p-6 border-t border-slate-100">
+               <button onClick={onLogout} className="flex items-center gap-3 text-rose-500 font-bold text-sm hover:text-rose-600 transition-colors">
+                  <LogOut size={18} /> ออกจากระบบ
+               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Content Area */}
+      <div className="flex-1 overflow-y-auto pb-24 custom-scrollbar">
+        {renderContent()}
+      </div>
+
+      {/* Bottom Navigation */}
+      <div className="absolute bottom-0 left-0 right-0 h-24 bg-white border-t border-slate-200 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.05)] px-4 pb-6 flex justify-between items-center z-40">
+        <NavButton icon={Home} label="หน้าหลัก" active={activeTab === 'dashboard' && !subTab} onClick={() => { setActiveTab('dashboard'); setSubTab(null); }} />
+        <NavButton icon={ClipboardList} label="งานตรวจ" badge="3" active={activeTab === 'assignments' && !subTab} onClick={() => { setActiveTab('assignments'); setSubTab(null); }} />
+        <NavButton icon={History} label="ประวัติ" active={activeTab === 'history' && !subTab} onClick={() => { setActiveTab('history'); setSubTab(null); }} />
+        <NavButton icon={Settings} label="ตั้งค่า" badge="1" active={activeTab === 'settings' || subTab !== null} onClick={() => { setActiveTab('settings'); setSubTab(null); }} />
+      </div>
+    </div>
+  );
+};
+
+const DrawerItem = ({ icon: Icon, label, onClick }) => (
+    <button onClick={onClick} className="w-full flex items-center gap-4 px-6 py-3.5 text-slate-700 hover:bg-slate-50 transition-colors active:bg-slate-100">
+        <Icon size={20} className="text-slate-400" />
+        <span className="text-sm font-bold">{label}</span>
+    </button>
+);
+
+const NavButton = ({ icon: Icon, label, active, badge, onClick }) => (
+  <button onClick={onClick} className="flex flex-col items-center gap-1 relative w-16">
+    <div className={`w-12 h-10 rounded-2xl flex items-center justify-center transition-all ${active ? 'bg-indigo-100 text-indigo-600' : 'text-slate-400'}`}>
+      <Icon size={22} strokeWidth={active ? 2.5 : 2} />
+      {badge && (
+        <span className="absolute top-0 right-1 w-4 h-4 bg-rose-500 rounded-full border-2 border-white flex items-center justify-center text-[9px] font-bold text-white">
+          {badge}
+        </span>
+      )}
+    </div>
+    <span className={`text-[10px] font-bold transition-colors ${active ? 'text-indigo-600' : 'text-slate-400'}`}>
+      {label}
+    </span>
+  </button>
+);
+
+// ==========================================
+// 3. DASHBOARD TAB
+// ==========================================
+const DashboardTab = ({ onNavigate, onSubNavigate, onReview, onOpenDrawer }) => (
+  <div className="pb-10 animate-in fade-in duration-300">
+    <div className="bg-white pt-14 pb-4 px-6 shadow-sm border-b border-slate-100 flex justify-between items-center sticky top-0 z-30">
+      <div className="flex items-center gap-3">
+        <button onClick={onOpenDrawer} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+            <Menu size={24} />
+        </button>
+        <div>
+            <h1 className="text-lg font-bold text-slate-800">สวัสดี, ดร.สมชาย 👋</h1>
+        </div>
+      </div>
+      <button onClick={() => onSubNavigate('notifications')} className="w-10 h-10 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-600 relative active:scale-95 transition-transform">
+        <Bell size={20} />
+        <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-slate-50"></span>
+      </button>
+    </div>
+
+    <div className="p-6 space-y-6">
+      {/* Stats Row */}
+      <div className="grid grid-cols-3 gap-3">
+        <div onClick={() => onNavigate('assignments')} className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition-transform">
+          <div className="w-10 h-10 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-500 mb-2">
+            <FileText size={20} />
+          </div>
+          <h4 className="text-2xl font-black text-slate-800 mb-0.5">10</h4>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">บทความทั้งหมด</p>
+        </div>
+        <div onClick={() => onNavigate('assignments')} className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition-transform">
+          <div className="w-10 h-10 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500 mb-2">
+            <Clock size={20} />
+          </div>
+          <h4 className="text-2xl font-black text-slate-800 mb-0.5">3</h4>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">รอการตรวจ</p>
+        </div>
+        <div onClick={() => onNavigate('history')} className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center text-center cursor-pointer active:scale-95 transition-transform">
+          <div className="w-10 h-10 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-500 mb-2">
+            <CheckCircle2 size={20} />
+          </div>
+          <h4 className="text-2xl font-black text-slate-800 mb-0.5">7</h4>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">ตรวจเสร็จแล้ว</p>
+        </div>
+      </div>
+
+      {/* Priority Card */}
+      <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-3xl p-5 text-white shadow-lg shadow-orange-200 relative overflow-hidden">
+        <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+        <div className="flex justify-between items-start mb-4 relative z-10">
+          <div className="bg-white/20 px-3 py-1.5 rounded-xl flex items-center gap-1.5 backdrop-blur-sm">
+            <Flame size={14} />
+            <span className="text-[10px] font-bold uppercase tracking-wide">งานด่วน (Priority)</span>
+          </div>
+          <span className="text-xs font-bold bg-rose-500 px-2 py-1 rounded-lg shadow-sm">เหลือ 2 วัน</span>
+        </div>
+        <h3 className="text-lg font-bold leading-tight mb-1 relative z-10">CS-009: AI for Agriculture</h3>
+        <p className="text-xs text-white/90 mb-5 relative z-10 line-clamp-1">Phase 1: Screening (รอบคัดเลือก)</p>
+        <button onClick={() => onReview({id: 'CS-009', round: 1})} className="w-full bg-white text-orange-600 py-3 rounded-xl text-sm font-bold shadow-sm active:scale-95 transition-transform relative z-10 flex items-center justify-center gap-2">
+          <Zap size={16}/> เริ่มตรวจงานทันที
+        </button>
+      </div>
+
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="font-bold text-slate-800 text-base">งานล่าสุด (Recent)</h3>
+          <button onClick={() => onNavigate('assignments')} className="text-xs font-bold text-indigo-600">ดูทั้งหมด</button>
+        </div>
+        <div className="space-y-3">
+          <div onClick={() => onReview({id: 'CS-015', round: 2})} className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-4 shadow-sm cursor-pointer hover:border-indigo-200">
+            <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 shrink-0">
+              <RefreshCw size={20} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-bold text-slate-800 truncate">CS-015: Blockchain</h4>
+              <p className="text-xs font-bold text-indigo-600 mt-0.5">Round 2 (แก้มาแล้ว)</p>
+            </div>
+            <ChevronRight size={18} className="text-slate-300" />
+          </div>
+          <div className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-4 shadow-sm">
+            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-500 shrink-0">
+              <CheckCircle2 size={20} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-bold text-slate-800 truncate">IT-008: IoT Smart Home</h4>
+              <p className="text-[10px] font-bold text-emerald-600 mt-0.5">ประเมินเสร็จสิ้น</p>
+            </div>
+            <ChevronRight size={18} className="text-slate-300" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// ==========================================
+// 4. ASSIGNMENTS TAB & RANKINGS MODAL
+// ==========================================
+const FilterButton = ({ label, active, onClick, icon: Icon }) => (
+  <button onClick={onClick} className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all border ${active ? 'bg-slate-800 text-white border-slate-800 shadow-md' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}>
+    {Icon && <Icon size={14} />} {label} {active && <ChevronDown size={12} className="ml-1 opacity-60" />}
+  </button>
+);
+
+const RankItem = ({ rank, id, title, score }) => (
+    <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 mb-3">
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-sm shadow-inner ${rank === 1 ? 'bg-amber-100 text-amber-600 border border-amber-200' : rank === 2 ? 'bg-slate-200 text-slate-600 border border-slate-300' : rank === 3 ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-slate-50 text-slate-400 border border-slate-100'}`}>
+            {rank}
+        </div>
+        <div className="flex-1 min-w-0">
+            <h4 className="text-sm font-bold text-slate-800 truncate">{title}</h4>
+            <p className="text-xs text-slate-500 mt-0.5">{id}</p>
+        </div>
+        <div className="text-right">
+            <span className="text-xl font-black text-indigo-600">{score}</span>
+            <span className="text-[10px] text-slate-400 block -mt-1 font-medium">คะแนน</span>
+        </div>
+    </div>
+);
+
+const RankingsModal = ({ onClose }) => {
+    // Mock 20 evaluated papers for Phase 2
+    const rankings = [
+        { id: 'IT-008', title: 'IoT Smart Home Security Architecture', score: 92 },
+        { id: 'CS-004', title: 'Deep Learning for Image Recognition', score: 89 },
+        { id: 'SC-055', title: 'Renewable Energy Efficiency Model', score: 85 },
+        { id: 'ED-014', title: 'Gamification in E-Learning', score: 82 },
+        { id: 'CS-011', title: 'Cybersecurity Threat Detection', score: 80 },
+        { id: 'SC-022', title: 'Nanomaterials for Water Purification', score: 78 },
+        { id: 'IT-019', title: 'Cloud Computing Resource Allocation', score: 76 },
+        { id: 'ED-005', title: 'Flipped Classroom Effectiveness', score: 75 },
+    ];
+
+    return (
+        <div className="absolute inset-0 z-[120] flex flex-col bg-slate-50 animate-in slide-in-from-bottom-full duration-300">
+            <div className="pt-14 pb-4 px-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-sm shrink-0 z-30">
+                <button onClick={onClose} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+                    <ChevronLeft size={24} />
+                </button>
+                <div className="text-center">
+                    <h1 className="text-lg font-bold text-slate-800">สรุปอันดับคะแนน</h1>
+                    <p className="text-[10px] font-bold text-indigo-600 uppercase tracking-wide">My Rankings (Phase 2)</p>
+                </div>
+                <div className="w-10"></div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 pb-12 custom-scrollbar">
+                <div className="bg-indigo-600 rounded-3xl p-6 text-white mb-8 shadow-lg shadow-indigo-200 text-center relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+                    <Trophy size={48} className="mx-auto mb-3 text-amber-300 drop-shadow-md" />
+                    <h2 className="text-2xl font-black mb-1">Top 20 Finalists</h2>
+                    <p className="text-xs text-indigo-200 mb-4">คุณได้ประเมินไปแล้ว 8 จาก 20 บทความ</p>
+                    <div className="w-full bg-indigo-900/50 rounded-full h-2 mb-1 overflow-hidden">
+                        <div className="bg-amber-400 h-full rounded-full" style={{width: '40%'}}></div>
+                    </div>
+                </div>
+
+                <div className="space-y-1">
+                    {rankings.map((item, index) => (
+                        <RankItem key={item.id} rank={index + 1} id={item.id} title={item.title} score={item.score} />
+                    ))}
+                    
+                    <div className="py-8 text-center border-2 border-dashed border-slate-200 rounded-2xl mt-4">
+                        <Clock size={24} className="mx-auto text-slate-300 mb-2" />
+                        <p className="text-sm font-bold text-slate-500">รอการประเมินอีก 12 บทความ</p>
+                        <p className="text-[10px] text-slate-400">อันดับอาจมีการเปลี่ยนแปลง</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const AssignmentsTab = ({ onReviewP1, onReviewP2, onOpenDrawer }) => {
+  const [tab, setTab] = useState(1);
+  const [showRankings, setShowRankings] = useState(false);
+
+  return (
+    <div className="pb-10 animate-in fade-in duration-300">
+      {showRankings && <RankingsModal onClose={() => setShowRankings(false)} />}
+
+      <div className="bg-white pt-14 pb-4 px-6 shadow-sm border-b border-slate-100 sticky top-0 z-30">
+        <div className="flex items-center gap-3 mb-4">
+            <button onClick={onOpenDrawer} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+                <Menu size={24} />
+            </button>
+            <h1 className="text-xl font-bold text-slate-800">งานตรวจทั้งหมด</h1>
+        </div>
+        
+        <div className="flex bg-slate-100 p-1 rounded-xl">
+          <button onClick={() => setTab(1)} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${tab === 1 ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`}>
+            Phase 1: คัดเลือก
+          </button>
+          <button onClick={() => setTab(2)} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${tab === 2 ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`}>
+            Phase 2: นำเสนอ
+          </button>
+        </div>
+      </div>
+
+      <div className="p-6 space-y-4">
+        {tab === 1 && (
+          <div className="animate-in slide-in-from-left-4 duration-300 space-y-4">
+            <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-rose-500"></div>
+              <div className="flex justify-between items-start mb-3">
+                <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-1 rounded">CS-009</span>
+                <span className="text-[10px] font-bold bg-rose-50 text-rose-600 px-2 py-1 rounded-lg border border-rose-100">ด่วน (Urgent)</span>
+              </div>
+              <h3 className="font-bold text-slate-800 text-sm mb-3 line-clamp-2">AI for Agriculture: Disease Detection using Drone Imagery</h3>
+              <div className="flex items-center justify-between mb-4 border-t border-slate-100 pt-3">
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><Calendar size={12} className="text-slate-400"/> 17 Oct</div>
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><FileText size={12} className="text-slate-400"/> Computer Sci</div>
+              </div>
+              <button onClick={() => onReviewP1({id: 'CS-009', title: 'AI for Agriculture: Disease Detection using Drone Imagery', round: 1})} className="w-full py-3 bg-indigo-600 text-white rounded-xl text-xs font-bold active:scale-95 transition-transform flex justify-center items-center gap-2 shadow-sm shadow-indigo-200">
+                <Edit size={14}/> ประเมินบทความ
+              </button>
+            </div>
+
+            <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-indigo-500"></div>
+              <div className="flex justify-between items-start mb-3">
+                <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-1 rounded">CS-015</span>
+                <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg border border-indigo-100 flex items-center gap-1"><RefreshCw size={10}/> Round 2</span>
+              </div>
+              <h3 className="font-bold text-slate-800 text-sm mb-3 line-clamp-2">Blockchain for Supply Chain Transparency</h3>
+              <div className="flex items-center justify-between mb-4 border-t border-slate-100 pt-3">
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><Calendar size={12} className="text-slate-400"/> 18 Oct</div>
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium"><FileText size={12} className="text-slate-400"/> Computer Sci</div>
+              </div>
+              <button onClick={() => onReviewP1({id: 'CS-015', title: 'Blockchain for Supply Chain Transparency', round: 2})} className="w-full py-3 bg-white border border-indigo-200 text-indigo-700 rounded-xl text-xs font-bold active:scale-95 transition-transform flex justify-center items-center gap-2">
+                <FileCheck size={14}/> ตรวจงานแก้ (V.2)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 2 && (
+          <div className="animate-in slide-in-from-right-4 duration-300 space-y-4">
+             {/* Phase 2 Access Badge */}
+             <div className="flex justify-center mb-2">
+                 <div className="inline-flex items-center gap-1.5 bg-slate-800 text-white px-3 py-1 rounded-full text-[10px] font-bold tracking-wide shadow-sm">
+                     <ShieldCheck size={12} className="text-emerald-400"/> Authorized On-site Reviewer
+                 </div>
+             </div>
+
+             {/* Phase 2 Leaderboard Banner */}
+             <div className="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-3xl p-5 text-white shadow-lg shadow-indigo-200 relative overflow-hidden mb-6">
+                <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+                <div className="flex justify-between items-center mb-2 relative z-10">
+                    <h3 className="font-bold flex items-center gap-2 text-lg"><Trophy size={20} className="text-amber-300"/> สรุปอันดับคะแนน</h3>
+                    <span className="bg-white/20 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-sm">ประเมินแล้ว 8/20</span>
+                </div>
+                <p className="text-xs text-indigo-100 mb-4 relative z-10 leading-relaxed">ดูการจัดอันดับคะแนนของบทความทั้ง 20 เรื่องที่คุณเป็นกรรมการ (My Rankings)</p>
+                <button onClick={() => setShowRankings(true)} className="w-full bg-white text-indigo-700 py-3 rounded-xl text-sm font-bold active:scale-95 transition-transform relative z-10 shadow-sm flex items-center justify-center gap-2">
+                    ดูอันดับคะแนนทั้งหมด <ChevronRight size={16}/>
+                </button>
+             </div>
+
+             <div className="bg-slate-200 h-px w-full my-6"></div>
+
+             <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-start gap-3 mb-2">
+                 <Calendar className="text-indigo-600 mt-0.5 shrink-0" size={18} />
+                 <div>
+                     <h4 className="text-sm font-bold text-indigo-900">กำหนดการวันนี้ (Today)</h4>
+                     <p className="text-xs text-indigo-700 mt-1">15 พฤศจิกายน 2568 • ห้อง Room 101, 102</p>
+                 </div>
+             </div>
+             
+             <div className="flex gap-2 mb-4">
+                <FilterButton label="ห้อง: ทั้งหมด" active={true} onClick={() => {}} icon={MapPin} />
+                <FilterButton label="สถานะ: รอประเมิน" active={false} onClick={() => {}} icon={Filter} />
+             </div>
+
+            {/* Pending Paper 1 */}
+            <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4 relative overflow-hidden">
+               <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
+               <div className="w-14 h-14 bg-amber-50 rounded-2xl flex flex-col items-center justify-center text-amber-600 shrink-0">
+                  <span className="text-xs font-black">09:00</span>
+               </div>
+               <div className="flex-1 min-w-0">
+                  <h4 className="font-bold text-slate-800 text-sm truncate">AI for Agriculture...</h4>
+                  <p className="text-[10px] text-slate-500 mt-1">CS-009 • Room 101</p>
+               </div>
+               <button onClick={() => onReviewP2({id: 'CS-009', time: '09:00', room: 'Room 101', title: 'AI for Agriculture: Disease Detection using Drone Imagery'})} className="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform">
+                  <Edit size={16}/>
+               </button>
+            </div>
+
+            {/* Pending Paper 2 */}
+            <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4 relative overflow-hidden">
+               <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
+               <div className="w-14 h-14 bg-amber-50 rounded-2xl flex flex-col items-center justify-center text-amber-600 shrink-0">
+                  <span className="text-xs font-black">10:00</span>
+               </div>
+               <div className="flex-1 min-w-0">
+                  <h4 className="font-bold text-slate-800 text-sm truncate">Gamification in Math...</h4>
+                  <p className="text-[10px] text-slate-500 mt-1">ED-012 • Room 102</p>
+               </div>
+               <button onClick={() => onReviewP2({id: 'ED-012', time: '10:00', room: 'Room 102', title: 'Gamification in Math Education'})} className="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform">
+                  <Edit size={16}/>
+               </button>
+            </div>
+
+            {/* Completed Paper */}
+             <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-4 relative overflow-hidden opacity-70">
+               <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500"></div>
+               <div className="w-14 h-14 bg-slate-100 rounded-2xl flex flex-col items-center justify-center text-slate-500 shrink-0">
+                  <span className="text-xs font-black">09:20</span>
+               </div>
+               <div className="flex-1 min-w-0">
+                  <h4 className="font-bold text-slate-600 text-sm truncate">IoT Smart Home...</h4>
+                  <p className="text-[10px] text-slate-400 mt-1">IT-008 • Room 101</p>
+               </div>
+               <div className="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={16}/>
+               </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ==========================================
+// 5. HISTORY TAB
+// ==========================================
+const HistoryTab = ({ onOpenDrawer }) => (
+    <div className="pb-10 animate-in fade-in duration-300">
+        <div className="bg-white pt-14 pb-4 px-6 shadow-sm border-b border-slate-100 sticky top-0 z-30 flex justify-between items-center">
+            <div className="flex items-center gap-3">
+                <button onClick={onOpenDrawer} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+                    <Menu size={24} />
+                </button>
+                <h1 className="text-xl font-bold text-slate-800">ประวัติการตรวจ</h1>
+            </div>
+            <button className="text-indigo-600 bg-indigo-50 p-2 rounded-lg"><Filter size={18} /></button>
+        </div>
+        <div className="p-6 space-y-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div className="flex justify-between items-start mb-3">
+                    <span className="font-mono text-[10px] font-bold text-slate-500">IT-008</span>
+                    <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-1 rounded border border-emerald-100 flex items-center gap-1"><CheckCircle2 size={10}/> Accept</span>
+                </div>
+                <h4 className="text-sm font-bold text-slate-800 mb-2">IoT Smart Home Security System</h4>
+                <p className="text-[10px] text-slate-400 mb-4">ตรวจเมื่อ: 12 Oct 2025</p>
+                <button className="w-full py-2 bg-slate-50 text-slate-600 text-xs font-bold rounded-xl border border-slate-200 flex justify-center items-center gap-2 hover:bg-slate-100 active:scale-95 transition-all">
+                    <Award size={14} className="text-amber-500" /> โหลดใบรับรอง (Certificate)
+                </button>
+            </div>
+            
+             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div className="flex justify-between items-start mb-3">
+                    <span className="font-mono text-[10px] font-bold text-slate-500">ED-099</span>
+                    <span className="text-[10px] font-bold bg-rose-50 text-rose-600 px-2 py-1 rounded border border-rose-100 flex items-center gap-1"><X size={10}/> Reject</span>
+                </div>
+                <h4 className="text-sm font-bold text-slate-800 mb-2">Online Learning Impact on Students</h4>
+                <p className="text-[10px] text-slate-400 mb-4">ตรวจเมื่อ: 01 Oct 2025</p>
+                <button className="w-full py-2 bg-slate-50 text-slate-600 text-xs font-bold rounded-xl border border-slate-200 flex justify-center items-center gap-2 hover:bg-slate-100 active:scale-95 transition-all">
+                    <Award size={14} className="text-amber-500" /> โหลดใบรับรอง (Certificate)
+                </button>
+            </div>
+        </div>
+    </div>
+);
+
+// ==========================================
+// 6. SETTINGS/MENU TAB 
+// ==========================================
+const SettingsTab = ({ onSubNavigate, onLogout, onOpenDrawer }) => (
+    <div className="pb-10 animate-in fade-in duration-300">
+        <div className="bg-white pt-14 pb-6 px-6 shadow-sm border-b border-slate-100 flex items-center gap-4 sticky top-0 z-30">
+            <button onClick={onOpenDrawer} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+                <Menu size={24} />
+            </button>
+            <div className="w-12 h-12 bg-indigo-100 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-indigo-500">
+                <User size={24} />
+            </div>
+            <div>
+                <h2 className="text-lg font-bold text-slate-800">Dr. Somchai Jaidee</h2>
+                <p className="text-xs text-slate-500">Reviewer ID: REV-088</p>
+            </div>
+        </div>
+
+        <div className="p-6 space-y-6">
+            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                <MenuItem icon={User} label="ข้อมูลส่วนตัว (Profile)" onClick={() => onSubNavigate('profile')} />
+                <div className="h-px bg-slate-50 mx-4"></div>
+                <MenuItem icon={Bell} label="การแจ้งเตือน (Notifications)" badge="1" onClick={() => onSubNavigate('notifications')} />
+                <div className="h-px bg-slate-50 mx-4"></div>
+                <MenuItem icon={BookOpen} label="เกณฑ์และคู่มือ (Guidelines)" onClick={() => onSubNavigate('guidelines')} />
+                <div className="h-px bg-slate-50 mx-4"></div>
+                <MenuItem icon={Shield} label="ความปลอดภัย (Security)" onClick={() => onSubNavigate('security')} />
+            </div>
+
+            <button onClick={onLogout} className="w-full bg-white border border-rose-100 text-rose-600 py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
+                <LogOut size={18}/> ออกจากระบบ
+            </button>
+            <p className="text-center text-[10px] text-slate-400 mt-4">App Version 1.0.0</p>
+        </div>
+    </div>
+);
+
+const MenuItem = ({ icon: Icon, label, badge, onClick }) => (
+    <button onClick={onClick} className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition-colors active:bg-slate-100">
+        <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-slate-50 text-slate-600 flex items-center justify-center">
+                <Icon size={18} />
+            </div>
+            <span className="text-sm font-bold text-slate-700">{label}</span>
+        </div>
+        <div className="flex items-center gap-3">
+            {badge && <span className="bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{badge}</span>}
+            <ChevronRight size={18} className="text-slate-300" />
+        </div>
+    </button>
+);
+
+// ==========================================
+// 7. SUB-TABS
+// ==========================================
+const SubScreenHeader = ({ title, onBack }) => (
+    <div className="bg-white pt-14 pb-4 px-4 shadow-sm border-b border-slate-100 flex items-center sticky top-0 z-30">
+        <button onClick={onBack} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full mr-2 active:scale-95 transition-transform">
+            <ChevronLeft size={24} />
+        </button>
+        <h1 className="text-lg font-bold text-slate-800">{title}</h1>
+    </div>
+);
+
+const ProfileTab = ({ onBack }) => (
+    <div className="bg-slate-50 min-h-full animate-in slide-in-from-right-4 duration-300 pb-24">
+        <SubScreenHeader title="ข้อมูลส่วนตัว (Profile)" onBack={onBack} />
+        <div className="p-6 space-y-6">
+            {/* Avatar & Basic */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm text-center">
+                <div className="w-24 h-24 bg-slate-100 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl font-bold text-slate-400 border-4 border-white shadow-md relative">
+                    SJ
+                    <div className="absolute bottom-0 right-0 bg-indigo-600 p-1.5 rounded-full text-white border-2 border-white">
+                        <Camera size={12} />
+                    </div>
+                </div>
+                <h2 className="font-bold text-slate-800 text-lg">Dr. Somchai Jaidee</h2>
+                <p className="text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full inline-block mt-1 font-mono">ID: REV-2025-088</p>
+            </div>
+
+            {/* General Info */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+                <h3 className="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2 flex items-center gap-2">
+                    <User size={16} className="text-indigo-500" /> ข้อมูลทั่วไป
+                </h3>
+                <div className="space-y-3">
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">ชื่อ-นามสกุล</label>
+                        <input type="text" defaultValue="ดร. สมชาย ใจดี" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors mt-1" />
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">ตำแหน่งทางวิชาการ (Rank)</label>
+                        <select className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors mt-1">
+                            <option>อาจารย์ (Lecturer)</option>
+                            <option>ผู้ช่วยศาสตราจารย์ (Asst. Prof.)</option>
+                            <option>รองศาสตราจารย์ (Assoc. Prof.)</option>
+                            <option>ศาสตราจารย์ (Prof.)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">สถาบัน (Institution)</label>
+                        <input type="text" defaultValue="มหาวิทยาลัยราชภัฏบุรีรัมย์" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors mt-1" />
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">เบอร์โทรศัพท์ (Phone)</label>
+                        <input type="tel" defaultValue="081-234-5678" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors mt-1" />
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">อีเมล (Email)</label>
+                        <input type="email" defaultValue="somchai@bru.ac.th" disabled className="w-full bg-slate-100 border border-slate-200 rounded-xl p-3 text-sm text-slate-500 mt-1" />
+                    </div>
+                </div>
+            </div>
+
+            {/* Expertise */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+                <h3 className="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2 flex items-center gap-2">
+                    <Zap size={16} className="text-amber-500" /> ความเชี่ยวชาญ
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                    <span className="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-indigo-100 flex items-center gap-1">Computer Science <X size={12}/></span>
+                    <span className="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-indigo-100 flex items-center gap-1">Machine Learning <X size={12}/></span>
+                    <button className="bg-slate-50 text-slate-500 text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1 border-dashed">
+                        <Plus size={12}/> เพิ่มความเชี่ยวชาญ
+                    </button>
+                </div>
+            </div>
+
+            {/* Payment Info */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+                <h3 className="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2 flex items-center gap-2">
+                    <Banknote size={16} className="text-emerald-500" /> ข้อมูลรับเงิน
+                </h3>
+                <div className="space-y-3">
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">ธนาคาร</label>
+                        <select className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors mt-1">
+                            <option>ธนาคารกสิกรไทย (KBANK)</option>
+                            <option>ธนาคารไทยพาณิชย์ (SCB)</option>
+                            <option>ธนาคารกรุงไทย (KTB)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">เลขบัญชี</label>
+                        <input type="text" defaultValue="123-4-56789-0" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-mono focus:outline-none focus:border-indigo-500 transition-colors mt-1" />
+                    </div>
+                </div>
+            </div>
+
+            <button className="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
+                <Save size={16} /> บันทึกข้อมูล
+            </button>
+        </div>
+    </div>
+);
+
+const SecurityTab = ({ onBack }) => {
+  const [show, setShow] = useState(false);
+  return (
+  <div className="bg-slate-50 min-h-full animate-in slide-in-from-right-4 duration-300 pb-24">
+    <SubScreenHeader title="ความปลอดภัย (Security)" onBack={onBack} />
+    <div className="p-6 space-y-6">
+        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+           <h3 className="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2 flex items-center gap-2">
+              <Key size={16} className="text-indigo-500" /> เปลี่ยนรหัสผ่าน
+           </h3>
+           <div className="space-y-4">
+               <div>
+                   <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">รหัสผ่านปัจจุบัน</label>
+                   <div className="relative">
+                       <input type={show ? "text" : "password"} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors" />
+                   </div>
+               </div>
+               <div>
+                   <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">รหัสผ่านใหม่</label>
+                   <div className="relative">
+                       <input type={show ? "text" : "password"} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors" />
+                   </div>
+               </div>
+               <div>
+                   <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">ยืนยันรหัสผ่านใหม่</label>
+                   <div className="relative">
+                       <input type={show ? "text" : "password"} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors" />
+                       <button onClick={() => setShow(!show)} className="absolute right-3 top-3 text-slate-400">
+                           {show ? <EyeOff size={16}/> : <Eye size={16}/>}
+                       </button>
+                   </div>
+               </div>
+               <div className="flex gap-2 mt-2">
+                    <span className="text-[10px] flex items-center gap-1 text-slate-400"><div className="w-2 h-2 rounded-full border border-slate-300"></div> 8 ตัวอักษร</span>
+                    <span className="text-[10px] flex items-center gap-1 text-slate-400"><div className="w-2 h-2 rounded-full border border-slate-300"></div> มีตัวเลข</span>
+               </div>
+           </div>
+        </div>
+
+        <div className="bg-slate-100 border border-slate-200 rounded-3xl p-5 shadow-sm">
+            <h3 className="font-bold text-slate-800 text-sm mb-3">อุปกรณ์ที่เข้าสู่ระบบ</h3>
+            <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-100">
+                <div className="flex items-center gap-3">
+                    <Smartphone size={18} className="text-indigo-500" />
+                    <div>
+                        <p className="text-xs font-bold text-slate-700">iPhone 14 Pro</p>
+                        <p className="text-[10px] text-emerald-500 font-bold mt-0.5">Active Now</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button className="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
+          <Save size={16} /> อัปเดตรหัสผ่าน
+        </button>
+    </div>
+  </div>
+  )
+};
+
+const NotificationsTab = ({ onBack }) => (
+    <div className="bg-slate-50 min-h-full animate-in slide-in-from-right-4 duration-300 pb-24">
+        <SubScreenHeader title="การแจ้งเตือน" onBack={onBack} />
+        <div className="p-6 space-y-4">
+            <div className="bg-rose-50 border-l-4 border-rose-500 rounded-r-2xl p-4 shadow-sm">
+                <h4 className="text-sm font-bold text-rose-800 mb-1 flex items-center gap-2"><Zap size={14}/> ด่วน: งานใกล้หมดเวลา</h4>
+                <p className="text-xs text-rose-600">บทความ CS-009 เหลือเวลาประเมินอีก 2 วัน</p>
+                <p className="text-[10px] text-rose-400 mt-2">1 ชม. ที่แล้ว</p>
+            </div>
+            <div className="bg-white border-l-4 border-indigo-500 rounded-r-2xl p-4 shadow-sm">
+                <h4 className="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2"><RefreshCw size={14} className="text-indigo-500"/> งานแก้ไขรอบ 2</h4>
+                <p className="text-xs text-slate-600">ผู้แต่ง CS-015 ส่งงานแก้ไขพร้อม Rebuttal Letter แล้ว</p>
+                <p className="text-[10px] text-slate-400 mt-2">เมื่อวานนี้</p>
+            </div>
+        </div>
+    </div>
+);
+
+const GuidelinesTab = ({ onBack }) => {
+    const [activeTab, setActiveTab] = useState('list'); // list, rubric, decision, manual
+    const [rubricPhase, setRubricPhase] = useState(1); // State ควบคุมแท็บ Phase 1 / Phase 2
+
+    const renderContent = () => {
+        if (activeTab === 'rubric') {
+            return (
+                <div className="p-6 animate-in slide-in-from-right-4">
+                    <button onClick={() => setActiveTab('list')} className="mb-4 flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
+                        <ChevronLeft size={16} /> ย้อนกลับ
+                    </button>
+                    <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <FileCheck size={20} className="text-indigo-500"/> เกณฑ์การให้คะแนน
+                    </h3>
+
+                    {/* ปุ่มสลับ Phase 1 และ Phase 2 */}
+                    <div className="flex bg-slate-100 p-1 rounded-xl mb-6">
+                        <button onClick={() => setRubricPhase(1)} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${rubricPhase === 1 ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`}>Phase 1: คัดเลือก</button>
+                        <button onClick={() => setRubricPhase(2)} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${rubricPhase === 2 ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`}>Phase 2: นำเสนอ</button>
+                    </div>
+
+                    {/* เกณฑ์ของ Phase 1 */}
+                    {rubricPhase === 1 && (
+                        <div className="space-y-4 animate-in fade-in">
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">1. ความสำคัญของปัญหา</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">10 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">ระบุปัญหาและวัตถุประสงค์ชัดเจน มีการทบทวนวรรณกรรมที่เกี่ยวข้องเพียงพอ</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">2. ระเบียบวิธีวิจัย</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">30 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">การออกแบบการทดลองถูกต้อง เลือกใช้เครื่องมือเหมาะสม</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">3. ผลการทดลอง</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">40 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">ผลการทดลองตอบโจทย์วัตถุประสงค์ การอภิปรายผลสมเหตุสมผล</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">4. การเขียนและการอ้างอิง</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">20 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">ใช้ภาษาถูกต้องตามหลักวิชาการ รูปแบบอ้างอิงถูกต้อง</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* เกณฑ์ของ Phase 2 */}
+                    {rubricPhase === 2 && (
+                        <div className="space-y-4 animate-in fade-in">
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">1. ความคิดสร้างสรรค์ (Creativity)</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">20 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">ความใหม่ของงานวิจัย การนำเสนอแนวคิดหรือนวัตกรรมที่น่าสนใจและมีความคิดริเริ่ม</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">2. วิธีดำเนินการวิจัย (Methodology)</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">20 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">ความเหมาะสมของเครื่องมือ วิธีการทดลอง และความน่าเชื่อถือของขั้นตอนการดำเนินงาน</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">3. ประโยชน์ที่ได้รับ (Usefulness)</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">20 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">การนำไปใช้ประโยชน์ได้จริง การต่อยอดในเชิงวิชาการ เศรษฐกิจ หรือสังคม</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-200 transition-colors">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h4 className="font-bold text-slate-700 text-sm">4. คุณภาพบทความวิจัย (Research Paper)</h4>
+                                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg">20 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">ความสมบูรณ์ของเนื้อหา รูปแบบการจัดพิมพ์ การใช้ภาษา และการอ้างอิงที่ถูกต้อง</p>
+                            </div>
+                            <div className="bg-white border border-indigo-200 rounded-xl p-4 shadow-sm ring-1 ring-indigo-50 relative overflow-hidden">
+                                 <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-50 rounded-bl-full -mr-10 -mt-10 opacity-50"></div>
+                                <div className="flex justify-between items-start mb-2 relative z-10">
+                                    <h4 className="font-bold text-indigo-700 text-sm flex items-center gap-2">5. การนำเสนอ/ตอบคำถาม <Flame size={12} className="text-orange-500"/></h4>
+                                    <span className="bg-indigo-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shadow-sm shadow-indigo-200">20 คะแนน</span>
+                                </div>
+                                <p className="text-xs text-slate-600 leading-relaxed relative z-10">ทักษะการนำเสนอ ความชัดเจน การรักษาเวลา และความสามารถในการตอบคำถามได้อย่างตรงประเด็น</p>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="mt-6 text-center">
+                        <button className="text-indigo-600 text-xs font-bold hover:underline flex items-center justify-center gap-1 mx-auto">
+                            <Download size={14}/> ดาวน์โหลดเกณฑ์ฉบับเต็ม (PDF)
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+        if (activeTab === 'decision') {
+            return (
+                <div className="p-6 animate-in slide-in-from-right-4">
+                    <button onClick={() => setActiveTab('list')} className="mb-4 flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
+                        <ChevronLeft size={16} /> ย้อนกลับ
+                    </button>
+                    <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <Scale size={20} className="text-indigo-500"/> เกณฑ์การตัดสิน
+                    </h3>
+                    <div className="space-y-4">
+                        <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 shadow-sm">
+                            <span className="bg-emerald-200 text-emerald-800 text-[10px] font-bold px-2 py-1 rounded-full mb-2 inline-block">80 - 100 คะแนน</span>
+                            <h4 className="font-bold text-emerald-800 text-sm mb-1 flex items-center gap-1"><CheckCircle2 size={14}/> Accept (ผ่าน)</h4>
+                            <p className="text-xs text-emerald-700">บทความสมบูรณ์ ไม่ต้องแก้ไขสาระสำคัญ อาจมีแก้คำผิดเล็กน้อย</p>
+                        </div>
+                        <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 shadow-sm">
+                            <span className="bg-amber-200 text-amber-800 text-[10px] font-bold px-2 py-1 rounded-full mb-2 inline-block">50 - 79 คะแนน</span>
+                            <h4 className="font-bold text-amber-800 text-sm mb-1 flex items-center gap-1"><RefreshCw size={14}/> Revision (แก้ไข)</h4>
+                            <p className="text-xs text-amber-700">ต้องปรับปรุงเนื้อหาตามข้อเสนอแนะของกรรมการก่อนตีพิมพ์</p>
+                        </div>
+                        <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 shadow-sm">
+                            <span className="bg-rose-200 text-rose-800 text-[10px] font-bold px-2 py-1 rounded-full mb-2 inline-block">ต่ำกว่า 50 คะแนน</span>
+                            <h4 className="font-bold text-rose-800 text-sm mb-1 flex items-center gap-1"><X size={14}/> Reject (ไม่ผ่าน)</h4>
+                            <p className="text-xs text-rose-700">คุณภาพไม่ถึงเกณฑ์มาตรฐาน หรือไม่ตรงกับหัวข้อของงาน</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        if (activeTab === 'manual') {
+            return (
+                <div className="p-6 animate-in slide-in-from-right-4">
+                    <button onClick={() => setActiveTab('list')} className="mb-4 flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
+                        <ChevronLeft size={16} /> ย้อนกลับ
+                    </button>
+                    <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <Video size={20} className="text-indigo-500"/> คู่มือการใช้งานระบบ
+                    </h3>
+                    <div className="space-y-4">
+                         <div className="bg-slate-900 rounded-xl overflow-hidden aspect-video relative group shadow-sm">
+                             <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Video" className="w-full h-full object-cover opacity-50" />
+                             <div className="absolute inset-0 flex items-center justify-center">
+                                 <PlayCircle size={40} className="text-white opacity-90 group-hover:scale-110 transition-transform cursor-pointer" />
+                             </div>
+                             <div className="absolute bottom-2 left-3 right-3">
+                                 <h4 className="text-white font-bold text-xs shadow-black drop-shadow-md">วิธีรับงานและให้คะแนนเบื้องต้น</h4>
+                             </div>
+                         </div>
+                         
+                         <h4 className="text-sm font-bold text-slate-800 mt-6 mb-2">เอกสารดาวน์โหลด</h4>
+                         <button className="w-full bg-white border border-slate-200 p-4 rounded-xl flex items-center justify-between shadow-sm hover:border-indigo-300 transition-colors group">
+                             <div className="flex items-center gap-3">
+                                 <div className="p-2 bg-red-50 text-red-500 rounded-lg"><FileText size={16}/></div>
+                                 <div className="text-left">
+                                     <h5 className="text-xs font-bold text-slate-700 group-hover:text-indigo-600 transition-colors">คู่มือผู้ประเมิน (PDF)</h5>
+                                     <p className="text-[10px] text-slate-400">2.4 MB</p>
+                                 </div>
+                             </div>
+                             <Download size={16} className="text-slate-400 group-hover:text-indigo-500 transition-colors"/>
+                         </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Default 'list' view
+        return (
+            <div className="p-6 space-y-4 animate-in fade-in">
+                <div onClick={() => setActiveTab('rubric')} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 cursor-pointer active:scale-95 transition-transform hover:border-indigo-200">
+                    <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 shrink-0"><FileCheck size={24}/></div>
+                    <div className="flex-1">
+                        <h4 className="text-sm font-bold text-slate-800">เกณฑ์การให้คะแนน (Rubric)</h4>
+                        <p className="text-[10px] text-slate-500 mt-1">โครงสร้างคะแนนสำหรับการคัดเลือกบทความ</p>
+                    </div>
+                    <ChevronRight size={18} className="text-slate-300"/>
+                </div>
+                <div onClick={() => setActiveTab('decision')} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 cursor-pointer active:scale-95 transition-transform hover:border-amber-200">
+                    <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 shrink-0"><Scale size={24}/></div>
+                    <div className="flex-1">
+                        <h4 className="text-sm font-bold text-slate-800">เกณฑ์การตัดสิน (Criteria)</h4>
+                        <p className="text-[10px] text-slate-500 mt-1">เงื่อนไขการ Accept, Revision, Reject</p>
+                    </div>
+                    <ChevronRight size={18} className="text-slate-300"/>
+                </div>
+                 <div onClick={() => setActiveTab('manual')} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 cursor-pointer active:scale-95 transition-transform hover:border-emerald-200">
+                    <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shrink-0"><Video size={24}/></div>
+                    <div className="flex-1">
+                        <h4 className="text-sm font-bold text-slate-800">คู่มือระบบ (Manual)</h4>
+                        <p className="text-[10px] text-slate-500 mt-1">วิดีโอสาธิตและเอกสารดาวน์โหลด</p>
+                    </div>
+                    <ChevronRight size={18} className="text-slate-300"/>
+                </div>
+            </div>
+        );
+    };
+
+    return (
+        <div className="bg-slate-50 min-h-full animate-in slide-in-from-right-4 duration-300 pb-24">
+            <SubScreenHeader title="เกณฑ์และคู่มือ" onBack={onBack} />
+            {renderContent()}
+        </div>
+    );
+};
+
+// ==========================================
+// 8. REVIEW SCREEN PHASE 1 (Screening)
+// ==========================================
+const ReviewScreenPhase1 = ({ onBack, onSubmitSuccess, paper }) => {
+  const [activeTab, setActiveTab] = useState('form');
+  const [docTab, setDocTab] = useState('v2');
+  const [scores, setScores] = useState({ significance: 0, methodology: 0, results: 0, clarity: 0 });
+  const [comments, setComments] = useState({ significance: '', methodology: '', results: '', clarity: '' });
+  const [decision, setDecision] = useState('');
+  const [generalComment, setGeneralComment] = useState('');
+
+  const isRound2 = paper?.round === 2;
+
+  const criteriaList = [
+      { id: 'significance', label: '1. ความสำคัญของปัญหา', max: 10, prevScore: 8 },
+      { id: 'methodology', label: '2. ระเบียบวิธีวิจัย', max: 30, prevScore: 20 },
+      { id: 'results', label: '3. ผลการทดลอง', max: 40, prevScore: 28 },
+      { id: 'clarity', label: '4. การเขียนและการอ้างอิง', max: 20, prevScore: 19 }
+  ];
+
+  const totalScore = Object.values(scores).reduce((sum, val) => sum + Number(val || 0), 0);
+  const prevTotalScore = criteriaList.reduce((sum, c) => sum + c.prevScore, 0);
+
+  const handleScoreChange = (id, val, max) => {
+      let num = parseInt(val);
+      if (isNaN(num)) num = 0;
+      num = Math.min(max, Math.max(0, num));
+      setScores(prev => ({...prev, [id]: num}));
+  };
+
+  const getScoreRecommendation = () => {
+      if (totalScore === 0) return { text: "ยังไม่ประเมิน", color: "text-slate-400", bg: "bg-white border-slate-200" };
+      if (totalScore >= 80) return { text: "แนะนำ: ผ่าน (Accept)", color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200" };
+      if (totalScore >= 50) return { text: "แนะนำ: แก้ไข (Revision)", color: "text-amber-600", bg: "bg-amber-50 border-amber-200" };
+      return { text: "แนะนำ: ไม่ผ่าน (Reject)", color: "text-rose-600", bg: "bg-rose-50 border-rose-200" };
+  };
+  const recommendation = getScoreRecommendation();
+
+  const ResponseLetterView = () => (
+    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-h-[800px]">
+        <h3 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2"><MessageSquare size={18} className="text-indigo-500"/> คำชี้แจง (Response Letter)</h3>
+        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+            <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Comment #1 (Methodology)</h4>
+            <p className="text-xs text-slate-700 italic mb-3">"ควรอธิบาย Dataset เพิ่ม..."</p>
+            <div className="pl-3 border-l-2 border-indigo-500">
+                <p className="text-xs font-bold text-indigo-700 mb-1">Author Response:</p>
+                <p className="text-xs text-slate-600">"เพิ่มคำอธิบายเรื่อง Data Augmentation ในหัวข้อ 2 แล้วครับ"</p>
+            </div>
+        </div>
+    </div>
+  );
+
+  const PaperContent = ({ version }) => {
+    return (
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-h-[800px]">
+            <h2 className="text-lg font-bold text-slate-900 mb-4 text-center leading-tight">{paper?.title || 'AI for Agriculture: Disease Detection using Drone Imagery'}</h2>
+            
+            {version === 'diff' && (
+                <div className="bg-slate-800 text-white text-[10px] p-2 rounded-lg mb-4 flex gap-3">
+                    <span className="flex items-center gap-1"><div className="w-2 h-2 bg-emerald-400 rounded-full"></div> เพิ่ม/แก้ไข (Added)</span>
+                    <span className="flex items-center gap-1"><div className="w-2 h-2 bg-rose-400 rounded-full"></div> ตัดออก (Removed)</span>
+                </div>
+            )}
+            
+            <div className="space-y-4 opacity-80 mt-6">
+                <h3 className="font-bold text-sm text-slate-800 mt-4 mb-2">1. Introduction</h3>
+                <div className="h-3 bg-slate-200 rounded w-full"></div>
+                <div className="h-3 bg-slate-200 rounded w-5/6"></div>
+                
+                <h3 className="font-bold text-sm text-slate-800 mt-8 mb-2">2. Methodology</h3>
+                {version === 'v1' && <p className="text-xs text-slate-600 leading-relaxed">We collected a dataset of 5,000 images using basic techniques.</p>}
+                {version === 'v2' && <p className="text-xs text-slate-600 leading-relaxed">We collected a dataset of 5,000 images. <span className="text-indigo-600 font-medium">Data augmentation was performed using rotation and flipping techniques to balance the classes.</span></p>}
+                {version === 'diff' && <p className="text-xs text-slate-600 leading-relaxed">We collected a dataset of 5,000 images <del className="bg-rose-100 text-rose-600 line-through px-1 rounded">using basic techniques.</del> <ins className="bg-emerald-100 text-emerald-700 no-underline px-1 rounded font-medium">Data augmentation was performed using rotation and flipping techniques to balance the classes.</ins></p>}
+                
+                <h3 className="font-bold text-sm text-slate-800 mt-8 mb-2">3. Results</h3>
+                <div className="h-40 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center text-slate-400 text-xs my-6">
+                    [ ภาพประกอบ / Figure 1 ]
+                </div>
+            </div>
+        </div>
+    )
+  };
+
+  return (
+    <div className="absolute inset-0 flex flex-col bg-white z-50 animate-in slide-in-from-bottom-full duration-300">
+      <div className="pt-14 pb-4 px-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-sm shrink-0 z-30">
+        <button onClick={onBack} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+          <ChevronLeft size={24} />
+        </button>
+        <div className="text-center w-48">
+          <h1 className="text-sm font-bold text-slate-800 truncate">{paper?.id || 'CS-009'}</h1>
+          <p className="text-[10px] text-slate-500">Phase 1: Screening {isRound2 && '(Round 2)'}</p>
+        </div>
+        <div className="w-10"></div>
+      </div>
+
+      <div className="bg-white px-4 py-3 border-b border-slate-100 shrink-0 z-20">
+          <div className="flex bg-slate-100 p-1 rounded-xl">
+              <button onClick={() => setActiveTab('doc')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'doc' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:bg-slate-200'}`}>
+                  <FileText size={14} className="inline mr-1" /> ดูบทความ
+              </button>
+              <button onClick={() => setActiveTab('form')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'form' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:bg-slate-200'}`}>
+                  <Edit size={14} className="inline mr-1" /> ฟอร์มประเมิน
+              </button>
+          </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto custom-scrollbar relative bg-slate-50">
+        <div className="pb-32">
+            {activeTab === 'doc' ? (
+                <div className="p-4 min-h-full flex flex-col gap-3">
+                     {isRound2 && (
+                         <div className="bg-white p-1.5 rounded-xl border border-slate-200 flex gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm">
+                             <button onClick={() => setDocTab('v2')} className={`px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap transition-all ${docTab === 'v2' ? 'bg-indigo-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>V.2 (ล่าสุด)</button>
+                             <button onClick={() => setDocTab('diff')} className={`px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap transition-all ${docTab === 'diff' ? 'bg-amber-500 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>⚖️ เทียบไฟล์</button>
+                             <button onClick={() => setDocTab('v1')} className={`px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap transition-all ${docTab === 'v1' ? 'bg-slate-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>V.1 (เก่า)</button>
+                             <button onClick={() => setDocTab('response')} className={`px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap transition-all ${docTab === 'response' ? 'bg-emerald-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>💬 คำชี้แจง</button>
+                         </div>
+                     )}
+                     {docTab === 'response' && isRound2 ? <ResponseLetterView /> : <PaperContent version={docTab} />}
+                </div>
+            ) : (
+                <div className="p-6 space-y-8 bg-white">
+                    <div className="bg-indigo-50 rounded-2xl p-5 border border-indigo-100 flex justify-between items-center shadow-sm">
+                      <div>
+                         <span className="text-[10px] font-bold text-indigo-800 uppercase tracking-wider">Total Score {isRound2 && '(ใหม่)'}</span>
+                         <h2 className="text-4xl font-black text-indigo-600">{totalScore}<span className="text-sm text-indigo-300">/100</span></h2>
+                         {isRound2 && <p className="text-[10px] font-bold text-slate-500 mt-1">คะแนนเดิม (Round 1): {prevTotalScore}/100</p>}
+                      </div>
+                      <div className={`px-3 py-2 rounded-lg border flex flex-col items-center gap-1 shadow-sm ${recommendation.bg}`}>
+                         {totalScore === 0 ? <AlertCircle size={18} className={recommendation.color}/> : 
+                          totalScore >= 80 ? <CheckCircle2 size={18} className={recommendation.color}/> : 
+                          totalScore >= 50 ? <RefreshCw size={18} className={recommendation.color}/> : 
+                          <X size={18} className={recommendation.color}/>}
+                         <span className={`text-[10px] font-bold ${recommendation.color}`}>
+                             {recommendation.text}
+                         </span>
+                      </div>
+                    </div>
+
+                    <div>
+                        <h3 className="font-bold text-slate-800 text-sm mb-4 flex items-center gap-2"><FileCheck size={18} className="text-indigo-500"/> เกณฑ์การคัดเลือก (Criteria)</h3>
+                        <div className="space-y-4">
+                           {criteriaList.map(c => (
+                               <div key={c.id} className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                                   <div className="flex items-center justify-between mb-3">
+                                       <label className="text-xs font-bold text-slate-700 flex-1 pr-2">{c.label}</label>
+                                       <div className="flex items-center gap-2">
+                                           <input 
+                                               type="number" 
+                                               min="0" max={c.max} 
+                                               value={scores[c.id] || ''} 
+                                               placeholder="0"
+                                               onChange={(e) => handleScoreChange(c.id, e.target.value, c.max)} 
+                                               className="w-14 p-2 bg-white border border-slate-200 rounded-lg text-center font-bold text-indigo-600 focus:outline-none focus:border-indigo-500 shadow-sm placeholder:text-slate-300" 
+                                           />
+                                           <span className="text-[10px] font-bold text-slate-400">/{c.max}</span>
+                                       </div>
+                                   </div>
+                                   <textarea 
+                                       rows="2" 
+                                       placeholder="พิมพ์ข้อเสนอแนะรายหัวข้อ..." 
+                                       value={comments[c.id]}
+                                       onChange={(e) => setComments(prev => ({...prev, [c.id]: e.target.value}))}
+                                       className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none shadow-sm"
+                                   ></textarea>
+                               </div>
+                           ))}
+                        </div>
+                    </div>
+
+                    <div className="pt-6 border-t border-slate-100">
+                        <h3 className="font-bold text-slate-800 text-sm mb-4 flex items-center gap-2"><Scale size={18} className="text-indigo-500"/> จุดตัดสินใจ (Decision)</h3>
+                        <div className="space-y-3">
+                            <DecisionRadio 
+                                label="Accept (ผ่าน)" 
+                                desc="ไม่ต้องแก้ไขสาระสำคัญ" 
+                                color="emerald" 
+                                selected={decision === 'accept'} 
+                                onClick={() => setDecision('accept')} 
+                            />
+                            {!isRound2 && (
+                                <DecisionRadio 
+                                    label="Revision (ตอบรับแบบมีเงื่อนไข)" 
+                                    desc="แก้ไขตามข้อเสนอแนะ" 
+                                    color="amber" 
+                                    selected={decision === 'revision'} 
+                                    onClick={() => setDecision('revision')} 
+                                />
+                            )}
+                            <DecisionRadio 
+                                label="Reject (ไม่ผ่าน)" 
+                                desc="คุณภาพไม่ถึงเกณฑ์" 
+                                color="rose" 
+                                selected={decision === 'reject'} 
+                                onClick={() => setDecision('reject')} 
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="text-xs font-bold text-slate-800 block mb-2">ข้อเสนอแนะภาพรวม (General Comments)</label>
+                        <textarea 
+                            rows="3" 
+                            value={generalComment}
+                            onChange={(e) => setGeneralComment(e.target.value)}
+                            placeholder="พิมพ์ข้อเสนอแนะเพื่อส่งให้ Editor หรือผู้แต่ง..." 
+                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none"
+                        ></textarea>
+                    </div>
+                </div>
+            )}
+        </div>
+      </div>
+
+      <div className="absolute bottom-0 left-0 right-0 p-6 bg-white border-t border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-40">
+        <button 
+          onClick={() => {
+              if (activeTab === 'doc') {
+                  setActiveTab('form');
+              } else {
+                  onSubmitSuccess(paper); 
+              }
+          }} 
+          disabled={activeTab === 'form' && !decision}
+          className={`w-full text-white font-bold py-3.5 rounded-2xl shadow-lg transition-transform flex items-center justify-center gap-2 ${activeTab === 'doc' || decision ? 'bg-indigo-600 hover:bg-indigo-700 active:scale-95 shadow-indigo-200' : 'bg-slate-300 cursor-not-allowed shadow-none'}`}
+        >
+          {activeTab === 'doc' ? <Edit size={18} /> : <Send size={18} />}
+          {activeTab === 'doc' ? 'กลับไปฟอร์มให้คะแนน' : 'ส่งผลการประเมิน'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ==========================================
+// 9. REVIEW SCREEN PHASE 2 (On-site)
+// ==========================================
+const ReviewScreenPhase2 = ({ onBack, onSubmitSuccess, paper }) => {
+  const [scores, setScores] = useState({ creativity: 0, methodology: 0, usefulness: 0, quality: 0, presentation: 0 });
+  const [comments, setComments] = useState('');
+
+  const totalScore = Object.values(scores).reduce((sum, val) => sum + Number(val || 0), 0);
+
+  return (
+    <div className="absolute inset-0 flex flex-col bg-white z-50 animate-in slide-in-from-bottom-full duration-300">
+      <div className="pt-14 pb-4 px-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-sm shrink-0 z-30">
+        <button onClick={onBack} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full active:scale-95 transition-transform">
+          <ChevronLeft size={24} />
+        </button>
+        <div className="text-center w-48">
+          <h1 className="text-sm font-bold text-slate-800 truncate">{paper?.id || 'CS-009'}</h1>
+          <p className="text-[10px] text-slate-500">Phase 2: On-site Form</p>
+        </div>
+        <div className="w-10"></div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50 relative">
+        <div className="pb-32 p-6 space-y-6">
+            
+            {/* Paper Details Card */}
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative overflow-hidden">
+                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500"></div>
+                <div className="flex items-start gap-3 mb-4 pl-2">
+                    <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600 shrink-0 mt-0.5">
+                        <FileText size={20} />
+                    </div>
+                    <div>
+                        <span className="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded mb-1.5 inline-block border border-indigo-100">
+                            รหัสบทความ: {paper?.id || 'CS-009'}
+                        </span>
+                        <h3 className="text-sm font-bold text-slate-800 leading-snug">
+                            {paper?.title || 'AI for Agriculture: Disease Detection using Drone Imagery'}
+                        </h3>
+                    </div>
+                </div>
+                
+                <div className="h-px bg-slate-100 my-3 ml-2"></div>
+                
+                <div className="flex items-center gap-3 pl-2">
+                    <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 border border-slate-200 shrink-0">
+                        <User size={18} />
+                    </div>
+                    <div className="flex-1">
+                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">ผู้นำเสนอ (Presenter)</p>
+                        <p className="text-xs font-bold text-slate-700">นายสมชาย ใจดี</p>
+                    </div>
+                    <div className="text-right border-l border-slate-100 pl-3">
+                        <p className="text-[10px] font-bold text-slate-500 flex items-center justify-end gap-1.5 mb-1">
+                            <Clock size={12} className="text-indigo-400"/> {paper?.time || '09:00'}
+                        </p>
+                        <p className="text-[10px] font-bold text-slate-500 flex items-center justify-end gap-1.5">
+                            <MapPin size={12} className="text-rose-400"/> {paper?.room || 'Room 101'}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex justify-between items-end mb-4">
+                 <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2"><Cast size={18} className="text-indigo-500"/> ให้คะแนนนำเสนอ</h3>
+                 <span className="text-2xl font-black text-indigo-600">{totalScore}<span className="text-xs text-slate-400 font-medium">/100</span></span>
+            </div>
+
+            <div className="space-y-4">
+               {[
+                   { id: 'creativity', label: '1. ความคิดสร้างสรรค์ (20)' },
+                   { id: 'methodology', label: '2. วิธีดำเนินการวิจัย (20)' },
+                   { id: 'usefulness', label: '3. ประโยชน์ที่ได้รับ (20)' },
+                   { id: 'quality', label: '4. คุณภาพบทความวิจัย (20)' },
+                   { id: 'presentation', label: '5. การนำเสนอ/ตอบคำถาม (20)' },
+               ].map(c => (
+                   <div key={c.id} className="flex items-center justify-between bg-white shadow-sm p-4 rounded-xl border border-slate-200">
+                       <label className="text-xs font-bold text-slate-700 flex-1">{c.label}</label>
+                       <input 
+                           type="number" 
+                           min="0" max="20"
+                           value={scores[c.id] || ''} 
+                           placeholder="0"
+                           onChange={(e) => {
+                               let val = parseInt(e.target.value);
+                               if(isNaN(val)) val = 0;
+                               setScores(prev => ({...prev, [c.id]: Math.min(20, Math.max(0, val))}));
+                           }}
+                           className="w-16 p-2 bg-slate-50 border border-slate-200 rounded-lg text-center font-bold text-indigo-700 focus:outline-none focus:border-indigo-500 placeholder:text-slate-300" 
+                       />
+                   </div>
+               ))}
+            </div>
+
+            <div className="mt-8">
+                <label className="text-xs font-bold text-slate-800 block mb-2">ข้อเสนอแนะเพิ่มเติม (Comments)</label>
+                <textarea rows="3" placeholder="พิมพ์ข้อเสนอแนะ..." className="w-full p-4 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none shadow-sm"></textarea>
+            </div>
+        </div>
+      </div>
+
+      <div className="absolute bottom-0 left-0 right-0 p-6 bg-white border-t border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-40">
+        <button onClick={() => onSubmitSuccess(paper)} className="w-full bg-indigo-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-indigo-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
+          <Send size={18} /> ยืนยันการให้คะแนน
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ==========================================
+// 10. SUCCESS SUBMISSION SCREEN
+// ==========================================
+const SubmissionSuccessScreen = ({ paper, onDashboard }) => {
+  const [time] = useState(new Date().toLocaleTimeString('th-TH', { hour12: false }));
+
+  return (
+    <div className="absolute inset-0 flex flex-col bg-[#F8FAFC] z-[100] animate-in slide-in-from-bottom-4 duration-300">
+      <div className="flex-1 overflow-y-auto px-6 pt-24 pb-32 custom-scrollbar flex flex-col items-center justify-center">
+        
+        {/* Success Icon */}
+        <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mb-6 relative">
+           <div className="absolute inset-0 bg-emerald-400/20 rounded-full animate-ping"></div>
+           <div className="w-16 h-16 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg shadow-emerald-200 z-10">
+             <CheckCircle2 size={32} className="text-white" />
+           </div>
+        </div>
+
+        <h1 className="text-2xl font-black text-slate-800 mb-2 text-center">ส่งผลการประเมินสำเร็จ!</h1>
+        <p className="text-sm text-slate-500 mb-8 text-center">ขอบคุณที่ทำการประเมินบทความนี้</p>
+
+        {/* Detail Card */}
+        <div className="w-full bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-6">
+           <div className="flex items-start gap-3 mb-4">
+              <FileText size={20} className="text-indigo-500 shrink-0 mt-0.5" />
+              <div>
+                 <p className="text-[10px] font-bold text-slate-400 mb-1">บทความที่ประเมิน</p>
+                 <p className="text-sm font-bold text-slate-800 leading-snug">{paper?.id || 'CS-015'} : {paper?.title || 'Blockchain for Supply Chain Transparency'}</p>
+              </div>
+           </div>
+           
+           <div className="h-px w-full bg-slate-100 mb-4"></div>
+           
+           <div className="space-y-3">
+               <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-slate-500">
+                      <Clock size={16} className="text-amber-500" />
+                      <span className="text-xs font-medium">เวลาที่ส่ง:</span>
+                  </div>
+                  <span className="text-sm font-bold text-slate-800">{time}</span>
+               </div>
+               <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-slate-500">
+                      <Award size={16} className="text-emerald-500" />
+                      <span className="text-xs font-medium">สถานะ:</span>
+                  </div>
+                  <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                      <CheckCircle2 size={12}/> เสร็จสิ้น
+                  </span>
+               </div>
+           </div>
+        </div>
+
+        {/* Note Box */}
+        <div className="w-full bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-6">
+            <div className="flex gap-3">
+                <span className="text-xs font-black text-blue-800 shrink-0">หมายเหตุ</span>
+                <p className="text-[11px] text-blue-700 leading-relaxed">
+                    ผลการประเมินของคุณได้ถูกบันทึกลงในระบบแล้ว กรรมการจัดการจะทำการทบทวนและประสานงานกับผู้เขียนบทความต่อไป
+                </p>
+            </div>
+        </div>
+
+        {/* Stats */}
+        <div className="w-full grid grid-cols-3 gap-3 mb-6">
+            <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-3 flex flex-col items-center justify-center text-center">
+                <p className="text-[10px] font-bold text-indigo-600 mb-1">ประเมินแล้ว</p>
+                <span className="text-2xl font-black text-indigo-700">1</span>
+            </div>
+            <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-3 flex flex-col items-center justify-center text-center">
+                <p className="text-[10px] font-bold text-amber-600 mb-1">รอประเมิน</p>
+                <span className="text-2xl font-black text-amber-700">5</span>
+            </div>
+            <div className="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-3 flex flex-col items-center justify-center text-center">
+                <p className="text-[10px] font-bold text-emerald-600 mb-1">ความคืบหน้า</p>
+                <span className="text-2xl font-black text-emerald-700">17%</span>
+            </div>
+        </div>
+
+      </div>
+
+      {/* Bottom Button */}
+      <div className="absolute bottom-0 left-0 right-0 p-6 bg-[#F8FAFC] pb-8 z-40">
+         <button onClick={onDashboard} className="w-full bg-indigo-600 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-indigo-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
+            กลับไปยังแดชบอร์ด
+         </button>
+      </div>
+    </div>
+  );
+}
+
+// UI Helpers for Forms
+const DecisionRadio = ({ label, desc, color, selected, onClick }) => {
+    const colors = {
+        emerald: 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-emerald-500',
+        amber: 'border-amber-400 bg-amber-50 text-amber-800 ring-amber-400',
+        orange: 'border-orange-500 bg-orange-50 text-orange-800 ring-orange-500',
+        rose: 'border-rose-500 bg-rose-50 text-rose-800 ring-rose-500',
+        default: 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+    };
+    const c = selected ? colors[color] : colors.default;
+    const bullet = selected ? `border-${color}-500` : 'border-slate-300';
+    const inner = selected ? `bg-${color}-500` : 'bg-transparent';
+
+    return (
+        <div onClick={onClick} className={`flex items-center gap-3 p-4 border rounded-2xl cursor-pointer transition-all ${c} ${selected ? 'shadow-sm ring-1' : 'opacity-70'}`}>
+             <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${bullet}`}>
+                 {selected && <div className={`w-2.5 h-2.5 rounded-full ${inner}`} style={{backgroundColor: 'currentColor'}}></div>}
+             </div>
+             <div>
+                 <span className="text-sm font-bold block">{label}</span>
+                 {selected && <span className="text-[10px] opacity-80 mt-0.5 block">{desc}</span>}
+             </div>
+        </div>
+    );
+};
+
+export default ReviewerMobileApp;
+

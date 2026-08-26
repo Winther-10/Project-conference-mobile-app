@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "expo": "~55.0.26",
+    "expo-font": "~55.0.8",
+    "expo-linear-gradient": "~55.0.14",
+    "expo-secure-store": "~55.0.14"
+  }
+}

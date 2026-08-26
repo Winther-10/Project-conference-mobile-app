@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "impeccable": {
+      "source": "pbakaus/impeccable",
+      "sourceType": "github",
+      "computedHash": "e5cb5c01282c8630a8c589bd3707b7a05cd12372f62379a7bc83c7569cfcecb6"
+    }
+  }
+}
