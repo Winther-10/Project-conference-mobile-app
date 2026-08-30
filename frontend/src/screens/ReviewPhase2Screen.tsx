@@ -2,24 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Keyboard, Modal, Linking, useWindowDimensions } from 'react-native';
 import { ChevronLeft, FileText, Award, MessageSquare, Send, X, Cast, Video, Trophy, Users, Star, CheckCircle2, User, Clock, MapPin, AlertCircle, Download, BookOpen } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { evaluatorService, StarRatings } from '../services/evaluatorService';
 import { T } from '../components/Typography';
 import { Colors } from '../theme/tokens';
-import { WebView } from 'react-native-webview';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppHeader } from '../components/AppHeader';
 
-const CRITERIA = [
-  { id: 'creativity', label: '1. ความคิดสร้างสรรค์ (20)', thaiLabel: 'Creativity', max: 20 },
-  { id: 'methodology', label: '2. วิธีดำเนินการวิจัย (20)', thaiLabel: 'Methodology', max: 20 },
-  { id: 'usefulness', label: '3. ประโยชน์ที่ได้รับ (20)', thaiLabel: 'Usefulness', max: 20 },
-  { id: 'paper', label: '4. คุณภาพบทความวิจัย (20)', thaiLabel: 'Paper Quality', max: 20 },
-  { id: 'presentation', label: '5. การนำเสนอ/ตอบคำถาม (20)', thaiLabel: 'Presentation Skills', max: 20 },
-];
-
 export default function ReviewPhase2Screen({ navigation, route }: any) {
+  const insets = useSafeAreaInsets();
   const {
     assignmentId,
     paperId = 'N/A',
@@ -30,9 +21,15 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
     openPdf = false,
   } = (route.params || {}) as any;
 
-  const [scores, setScores] = useState<{ [key: string]: string }>({
-    creativity: '', methodology: '', usefulness: '', paper: '', presentation: ''
-  });
+  const [criteriaList, setCriteriaList] = useState<Array<{ id: string; key: string; label: string; max: number; desc: string }>>([
+    { id: 'creativity', key: 'creativity', label: '1. ความคิดสร้างสรรค์', max: 20, desc: '' },
+    { id: 'methodology', key: 'methodology', label: '2. วิธีดำเนินการวิจัย', max: 20, desc: '' },
+    { id: 'usefulness', key: 'usefulness', label: '3. ประโยชน์ที่ได้รับ', max: 20, desc: '' },
+    { id: 'paper', key: 'paper', label: '4. คุณภาพบทความวิจัย', max: 20, desc: '' },
+    { id: 'presentation', key: 'presentation', label: '5. การนำเสนอ/ตอบคำถาม', max: 20, desc: '' },
+  ]);
+
+  const [scores, setScores] = useState<{ [key: string]: string }>({});
   const [comments, setComments] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -65,6 +62,20 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
 
   const loadExistingEvaluation = async () => {
     try {
+      // 1. Fetch dynamic criteria from system_settings
+      const critConfig = await evaluatorService.fetchEvaluationCriteria();
+      let currentCriteria = criteriaList;
+      if (critConfig?.phase2 && critConfig.phase2.length > 0) {
+        currentCriteria = critConfig.phase2.map((c, idx) => ({
+          id: c.id || c.key || `crit_${idx + 1}`,
+          key: c.key || c.id || `crit_${idx + 1}`,
+          label: `${idx + 1}. ${c.label}`,
+          max: c.max_score || 20,
+          desc: c.desc || ''
+        }));
+        setCriteriaList(currentCriteria);
+      }
+
       const data = await evaluatorService.fetchEvaluationDetail(assignmentId);
       if (data) {
         setAssignmentData(data);
@@ -91,13 +102,28 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
 
         if (data.phase2_completed_at) {
           setIsEdit(true);
-          setScores({
-            creativity: (data.phase2_score_creativity !== null ? data.phase2_score_creativity : '').toString(),
-            methodology: (data.phase2_score_methodology !== null ? data.phase2_score_methodology : '').toString(),
-            usefulness: (data.phase2_score_usefulness !== null ? data.phase2_score_usefulness : '').toString(),
-            paper: (data.phase2_score_paper !== null ? data.phase2_score_paper : '').toString(),
-            presentation: (data.phase2_score_presentation !== null ? data.phase2_score_presentation : '').toString(),
+          const savedScores = data.scores_phase2 || {};
+          const loadedScores: Record<string, string> = {};
+
+          currentCriteria.forEach(c => {
+            if (savedScores[c.id] !== undefined) {
+              loadedScores[c.id] = String(savedScores[c.id]);
+            } else if (c.key === 'creativity' || c.id === 'creativity') {
+              loadedScores[c.id] = (data.phase2_score_creativity !== null ? data.phase2_score_creativity : '').toString();
+            } else if (c.key === 'methodology' || c.id === 'methodology') {
+              loadedScores[c.id] = (data.phase2_score_methodology !== null ? data.phase2_score_methodology : '').toString();
+            } else if (c.key === 'usefulness' || c.id === 'usefulness') {
+              loadedScores[c.id] = (data.phase2_score_usefulness !== null ? data.phase2_score_usefulness : '').toString();
+            } else if (c.key === 'paper' || c.id === 'paper') {
+              loadedScores[c.id] = (data.phase2_score_paper !== null ? data.phase2_score_paper : '').toString();
+            } else if (c.key === 'presentation' || c.id === 'presentation') {
+              loadedScores[c.id] = (data.phase2_score_presentation !== null ? data.phase2_score_presentation : '').toString();
+            } else {
+              loadedScores[c.id] = String(savedScores[c.id] ?? '');
+            }
           });
+
+          setScores(loadedScores);
           setComments(data.comments_to_admin || '');
         }
       }
@@ -153,24 +179,32 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
   const chairName = assignmentData?.room_chair || sched?.session_chair || sched?.chair || (reviewers.length > 0 ? reviewers[0] : 'อาจารย์ สมพร อ่อนช้อย');
   const committeeName = assignmentData?.room_committee || sched?.committee || (reviewers.length > 1 ? reviewers.slice(1).join(', ') : (reviewers.length === 1 ? reviewers[0] : 'นายองกร ละอองเดช, นายชโยดม อาพร'));
 
-  const handleScoreChange = (id: string, val: string) => {
-    let num = parseInt(val);
+  const handleScoreChange = (id: string, val: string, max: number = 20) => {
+    if (readOnly) return;
+    if (val === '') {
+      setScores(prev => ({ ...prev, [id]: '' }));
+      return;
+    }
+    const cleanNum = val.replace(/[^0-9]/g, '');
+    let num = parseInt(cleanNum, 10);
     if (isNaN(num)) num = 0;
-    num = Math.min(20, Math.max(0, num));
-    setScores(prev => ({ ...prev, [id]: val === '' ? '' : num.toString() }));
+    num = Math.min(max, Math.max(0, num));
+    setScores(prev => ({ ...prev, [id]: num.toString() }));
+  };
+
+  const handleSetMaxScore = (id: string, max: number) => {
+    if (readOnly) return;
+    setScores(prev => ({ ...prev, [id]: max.toString() }));
   };
 
   const performSubmit = async () => {
     try {
       setIsSubmitting(true);
-      const stars: StarRatings = {
-        creativity: parseInt(scores.creativity) || 0,
-        methodology: parseInt(scores.methodology) || 0,
-        usefulness: parseInt(scores.usefulness) || 0,
-        paper: parseInt(scores.paper) || 0,
-        presentation: parseInt(scores.presentation) || 0,
-      };
-      await evaluatorService.submitPhase2(assignmentId, stars, comments);
+      const scorePayload: Record<string, number> = {};
+      criteriaList.forEach(c => {
+        scorePayload[c.id] = parseInt(scores[c.id]) || 0;
+      });
+      await evaluatorService.submitPhase2(assignmentId, scorePayload, comments);
       console.log('Phase 2 submit successful');
       setShowSuccessModal(true);
     } catch (error: any) {
@@ -190,7 +224,7 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
     }
 
     // Identify missing criteria
-    const missing = CRITERIA.filter(c => !scores[c.id] || scores[c.id].trim() === '');
+    const missing = criteriaList.filter(c => !scores[c.id] || scores[c.id].trim() === '');
     if (missing.length > 0) {
       const missingLabels = missing.map(m => m.label.split('.')[0]).join(', ');
       showAlert('ข้อมูลไม่ครบถ้วน', `กรุณากรอกคะแนนข้อที่ : ${missingLabels}`);
@@ -208,59 +242,57 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
   return (
     <SafeAreaView
       // 💡 บังคับล็อกความสูงเฉพาะบนเว็บ เพื่อไม่ให้ Layout ขยายเกินกรอบ
-      style={isWeb ? { height: windowHeight, backgroundColor: '#FFFFFF' } : { flex: 1, backgroundColor: '#FFFFFF' }}
+      style={isWeb ? { height: windowHeight, backgroundColor: '#F8FAFC' } : { flex: 1, backgroundColor: '#F8FAFC' }}
       edges={['top']}
     >
       {/* Confirmation Modal */}
       <Modal visible={showConfirmModal} transparent animationType="fade" onRequestClose={() => setShowConfirmModal(false)}>
         <View className="flex-1 bg-black/60 items-center justify-center px-8">
-          <Animated.View entering={FadeInUp} className="bg-white w-full rounded-[40px] overflow-hidden p-10">
+          <View className="bg-white w-full rounded-[32px] overflow-hidden p-8 shadow-2xl">
             <View className="items-center mb-6">
-              <View className="w-20 h-20 bg-amber-100 rounded-full items-center justify-center mb-6">
-                <AlertCircle size={40} color="#D97706" />
+              <View className="w-18 h-18 bg-amber-100 rounded-full items-center justify-center mb-5" style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+                <AlertCircle size={36} color="#D97706" />
               </View>
-              <T.Headline className="text-2xl text-center text-slate-800 mb-2">ยืนยันการแก้ไข</T.Headline>
-              <T.ThaiBody className="text-center text-slate-400 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular' }}>
+              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ fontFamily: 'Sarabun_700Bold' }}>ยืนยันการแก้ไข</T.Headline>
+              <T.ThaiBody className="text-center text-slate-500 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular' }}>
                 บทความนี้ถูกประเมินไปแล้ว คุณต้องการบันทึกคะแนนชุดใหม่ใช่หรือไม่?
               </T.ThaiBody>
             </View>
 
-            <View className="space-y-4">
+            <View className="space-y-3">
               <TouchableOpacity
                 onPress={() => {
                   setShowConfirmModal(false);
                   setTimeout(performSubmit, 100);
                 }}
-                className="w-full py-5 rounded-[24px] items-center shadow-lg shadow-green-200"
+                className="w-full py-4 rounded-[20px] items-center shadow-lg shadow-green-200"
                 style={{ backgroundColor: '#5A9E3A' }}
               >
-                <T.Title color="white">ตกลง</T.Title>
+                <T.Title color="white" style={{ color: '#FFFFFF', fontFamily: 'Sarabun_700Bold' }}>ตกลง</T.Title>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => setShowConfirmModal(false)}
-                className="w-full py-5 bg-slate-100 rounded-[24px] items-center"
+                className="w-full py-4 bg-slate-100 rounded-[20px] items-center"
               >
-                <T.Title className="text-slate-500">ยกเลิก</T.Title>
+                <T.Title className="text-slate-500" style={{ fontFamily: 'Sarabun_700Bold' }}>ยกเลิก</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
       {/* Success Modal */}
       <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => { }}>
         <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ justifyContent: 'center', alignItems: 'center' }}>
-          <Animated.View
-            entering={FadeInUp}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
-              padding: 40,
+              padding: 36,
               width: '100%',
               maxWidth: 420,
               alignItems: 'center',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 20 },
               shadowOpacity: 0.2,
@@ -269,18 +301,12 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
             }}
           >
             <View className="items-center mb-6" style={{ alignItems: 'center' }}>
-              <View className="w-20 h-20 bg-emerald-100 rounded-full items-center justify-center mb-6" style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                <CheckCircle2 size={40} color="#059669" />
+              <View className="w-20 h-20 bg-emerald-100 rounded-full items-center justify-center mb-5" style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+                <CheckCircle2 size={36} color="#059669" />
               </View>
-              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ textAlign: 'center', marginBottom: 8 }}>ส่งผลการประเมินสำเร็จ!</T.Headline>
+              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ textAlign: 'center', marginBottom: 8, fontFamily: 'Sarabun_700Bold' }}>ส่งผลการประเมินสำเร็จ!</T.Headline>
               <T.ThaiBody className="text-center text-slate-400 leading-relaxed mb-1" style={{ fontFamily: 'Sarabun_400Regular', textAlign: 'center', marginBottom: 4 }}>
-                บันทึกผลการประเมินสำหรับบทความ
-              </T.ThaiBody>
-              <T.Headline className="text-sm text-center text-emerald-600 font-bold mb-4" style={{ fontFamily: 'Sarabun_700Bold', textAlign: 'center', color: '#059669', marginBottom: 16 }}>
-                {paperId}
-              </T.Headline>
-              <T.ThaiBody className="text-center text-slate-400 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular', textAlign: 'center' }}>
-                บันทึกผลการตัดสินเรียบร้อยแล้ว
+                ระบบได้บันทึกคะแนนรอบการนำเสนอเรียบร้อยแล้ว
               </T.ThaiBody>
             </View>
 
@@ -288,115 +314,125 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
               <TouchableOpacity
                 onPress={() => {
                   setShowSuccessModal(false);
-                  setTimeout(() => {
-                    navigation.goBack();
-                  }, 100);
+                  navigation.goBack();
                 }}
-                className="w-full py-5 rounded-[24px] items-center shadow-lg shadow-green-200"
-                style={{ backgroundColor: '#5A9E3A', width: '100%', borderRadius: 24, paddingVertical: 18, alignItems: 'center' }}
+                className="w-full py-4 rounded-[20px] items-center shadow-lg shadow-green-200"
+                style={{ backgroundColor: '#5A9E3A', width: '100%', borderRadius: 20, paddingVertical: 15, alignItems: 'center' }}
               >
-                <T.Title color="white" style={{ color: '#FFFFFF' }}>กลับไปหน้ารายการบทความ</T.Title>
+                <T.Title color="white" style={{ color: '#FFFFFF', fontFamily: 'Sarabun_700Bold' }}>กลับไปยังรายการบทความ</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
-      {/* Standardized Header */}
       <AppHeader
-        title={paperId}
-        subtitle={readOnly ? "Evaluation Summary (View Only)" : "Phase 2: On-site Form"}
+        title="ประเมินการนำเสนอ"
+        subtitle="PHASE 2 EVALUATION"
         leftAction={{
           icon: ChevronLeft,
-          onPress: () => navigation.goBack()
+          onPress: () => navigation.goBack(),
         }}
       />
 
-      {/* 💡 นำ overflow: 'hidden' ออกไปใช้ flex-1 แทน */}
       <View className="flex-1">
-
         {/* 💡 ลบ overflowY: 'auto' ออกและใช้ style={ {flex: 1} } เพื่อให้ Web Scroll ได้ถูกต้อง */}
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ padding: 20, paddingBottom: 140 }}
+          contentContainerStyle={{ padding: 24, paddingTop: 16, paddingBottom: 140 }}
           showsVerticalScrollIndicator={isWeb}
           style={{ flex: 1 }}
         >
           <View className="space-y-6">
 
             {/* Paper Details Card with Side Border */}
-            <View className="bg-white rounded-[32px] overflow-hidden shadow-sm border border-slate-100 relative">
+            <View className="bg-white rounded-3xl overflow-hidden shadow-xs border border-slate-200/80 relative">
               {/* Green Side Border */}
-              <View className="absolute left-0 top-0 bottom-0 w-2 bg-[#A2CB8B]" />
+              <View className="absolute left-0 top-0 bottom-0 w-2 bg-[#5A9E3A]" />
 
               <View className="p-0">
                 {/* Top Header Section (Presentation Info) */}
-                <View className="px-6 py-4 bg-[#f8fafc] border-b border-slate-100 flex-row justify-between items-center ml-2">
-                  <View className="flex-row items-center gap-3.5 flex-1 pr-3">
-                    <View className="w-11 h-11 rounded-2xl bg-emerald-100/90 items-center justify-center shrink-0">
-                      <Users size={22} color="#059669" />
+                <View className="px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-100 flex-row justify-between items-center flex-wrap gap-2">
+                  <View className="flex-row items-center gap-2.5 flex-1 min-w-[180px] pr-2">
+                    <View className="w-9 h-9 rounded-xl bg-emerald-100 items-center justify-center shrink-0">
+                      <Users size={18} color="#059669" />
                     </View>
-                    <View className="flex-1">
-                      <T.Headline className="text-[15px] font-bold text-slate-800 leading-snug">ข้อมูลการนำเสนอและคณะกรรมการ</T.Headline>
-                      <T.Label className="text-[10px] text-slate-400 uppercase tracking-wide mt-0.5">PRESENTATION SESSION & COMMITTEE</T.Label>
+                    <View className="flex-1 min-w-0">
+                      <T.Headline className="text-[13px] sm:text-sm font-bold text-slate-800 leading-snug" numberOfLines={1}>
+                        ข้อมูลการนำเสนอและคณะกรรมการ
+                      </T.Headline>
+                      <T.Label className="text-[10px] text-slate-400 uppercase tracking-wide mt-0.5" numberOfLines={1}>
+                        PRESENTATION SESSION & COMMITTEE
+                      </T.Label>
                     </View>
                   </View>
-                  <View className="px-3.5 py-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full shrink-0">
-                    <T.Label className="text-[11px] font-bold text-emerald-800">On-site</T.Label>
+                  <View className="px-2.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded-full shrink-0">
+                    <T.Label className="text-[10px] font-bold text-emerald-800">On-site</T.Label>
                   </View>
                 </View>
 
-                <View className="p-6 sm:p-7 ml-2">
+                <View className="p-5 sm:p-6">
                   {/* Title */}
-                  <T.Headline className="text-[21px] text-slate-900 leading-8 mb-6">{title}</T.Headline>
+                  <T.Headline className="text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-4">
+                    {title}
+                  </T.Headline>
 
-                  {/* Presentation Details (Schedule & Location) */}
-                  <View className="flex-row flex-wrap items-center gap-3 mb-7">
-                    <View className="flex-row items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50/90 border border-emerald-200/70">
-                      <Clock size={15} color="#059669" />
-                      <T.Headline className="text-xs text-emerald-950 font-bold">
+                  {/* Presentation Details (Schedule, Room, and Responsive Track) */}
+                  <View className="flex-row flex-wrap items-center gap-2 mb-5">
+                    {/* Time Badge */}
+                    <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 shrink-0">
+                      <Clock size={13} color="#059669" />
+                      <T.Label className="text-xs text-emerald-950 font-bold">
                         {sched?.start_time ? new Date(sched.start_time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '09:00'} น.
-                      </T.Headline>
+                      </T.Label>
                     </View>
-                    <View className="flex-row items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-50/90 border border-rose-200/70">
-                      <MapPin size={15} color="#E11D48" />
-                      <T.Headline className="text-xs text-rose-950 font-bold">
-                        {sched?.room_name || 'ห้องประชุมทานตะวัน'}
-                      </T.Headline>
+
+                    {/* Room Badge */}
+                    <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/80 shrink-0 max-w-[200px]">
+                      <MapPin size={13} color="#E11D48" />
+                      <T.Label className="text-xs text-rose-950 font-bold" numberOfLines={1}>
+                        {sched?.room_name || 'ห้องประชุม'}
+                      </T.Label>
                     </View>
-                    <View className="flex-row items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50/90 border border-sky-200/70">
-                      <BookOpen size={15} color="#0284C7" />
-                      <T.Headline className="text-xs text-sky-950 font-bold">
+
+                    {/* Track Badge (Flex-shrink and wrapping so it NEVER overflows) */}
+                    <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200/80 max-w-full flex-shrink">
+                      <BookOpen size={13} color="#0284C7" />
+                      <T.Label className="text-xs text-sky-950 font-bold flex-1 min-w-0" numberOfLines={2}>
                         {assignmentData?.papers?.track || 'General'}
-                      </T.Headline>
+                      </T.Label>
                     </View>
                   </View>
 
                   {/* คณะกรรมการประจำห้องประชุม (Session Chair & Committees) */}
-                  <View className="bg-slate-50/90 border border-slate-200/80 rounded-3xl p-6 space-y-4 shadow-sm">
+                  <View className="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
                     {/* ประธานกรรมการ */}
-                    <View className="flex-row items-start gap-3.5">
-                      <View className="w-10 h-10 rounded-2xl bg-amber-100 items-center justify-center shrink-0 mt-0.5">
-                        <Award size={20} color="#D97706" />
+                    <View className="flex-row items-start gap-3">
+                      <View className="w-9 h-9 rounded-xl bg-amber-100 items-center justify-center shrink-0 mt-0.5">
+                        <Award size={18} color="#D97706" />
                       </View>
                       <View className="flex-1 min-w-0">
-                        <T.Label className="text-[11px] text-amber-800 font-bold uppercase tracking-wider mb-1">ประธานกรรมการ (CHAIR)</T.Label>
-                        <T.Headline className="text-[15px] font-bold text-slate-800 leading-snug">
+                        <T.Label className="text-[10px] text-amber-800 font-bold uppercase tracking-wider mb-0.5">
+                          ประธานกรรมการ (CHAIR)
+                        </T.Label>
+                        <T.Headline className="text-sm font-bold text-slate-800 leading-snug" numberOfLines={2}>
                           {chairName}
                         </T.Headline>
                       </View>
                     </View>
 
-                    <View className="h-px bg-slate-200/80 w-full my-1" />
+                    <View className="h-px bg-slate-200/70 w-full my-1" />
 
                     {/* กรรมการ */}
-                    <View className="flex-row items-start gap-3.5">
-                      <View className="w-10 h-10 rounded-2xl bg-blue-100 items-center justify-center shrink-0 mt-0.5">
-                        <Users size={20} color="#2563EB" />
+                    <View className="flex-row items-start gap-3">
+                      <View className="w-9 h-9 rounded-xl bg-blue-100 items-center justify-center shrink-0 mt-0.5">
+                        <Users size={18} color="#2563EB" />
                       </View>
                       <View className="flex-1 min-w-0">
-                        <T.Label className="text-[11px] text-blue-800 font-bold uppercase tracking-wider mb-1">กรรมการ (COMMITTEE)</T.Label>
-                        <T.Headline className="text-[15px] font-bold text-slate-800 leading-snug">
+                        <T.Label className="text-[10px] text-blue-800 font-bold uppercase tracking-wider mb-0.5">
+                          กรรมการ (COMMITTEE)
+                        </T.Label>
+                        <T.Headline className="text-sm font-bold text-slate-800 leading-snug" numberOfLines={3}>
                           {committeeName}
                         </T.Headline>
                       </View>
@@ -407,37 +443,65 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
             </View>
 
             {/* Scoring Header */}
-            <View className="flex-row items-center justify-between mt-4 px-2">
+            <View className="flex-row items-center justify-between mt-6 mb-2 px-2">
               <View className="flex-row items-center gap-2">
-                <Cast size={24} color="#5A9E3A" />
-                <T.Display className="text-[19px] text-[#0f172a]">ให้คะแนนนำเสนอ</T.Display>
+                <Cast size={22} color="#5A9E3A" />
+                <T.Display className="text-[18px] sm:text-[19px] text-[#0f172a] font-bold">ให้คะแนนนำเสนอ</T.Display>
               </View>
-              <View className="flex-row items-center gap-1">
-                <View className="w-5 h-5 bg-[#A2CB8B] rounded-full" />
-                <T.Headline className="text-lg text-[#94a3b8]">{totalScore}/100</T.Headline>
+              <View className="flex-row items-center gap-1.5 px-3 py-1 bg-emerald-50 rounded-full border border-emerald-200">
+                <T.Headline className="text-sm text-emerald-700 font-bold">รวม : {totalScore}/100</T.Headline>
               </View>
             </View>
 
-            {/* Criteria List */}
-            <View className="space-y-4">
-              {CRITERIA.map((c, idx) => (
-                <View key={c.id} className="bg-white p-5 py-6 rounded-[24px] shadow-sm border border-slate-100 flex-row items-center justify-between">
-                  <T.Headline className="text-[15px] text-[#1e293b] flex-1 pr-4">{c.label}</T.Headline>
+            {/* Criteria List with Generous Spacing */}
+            <View style={{ gap: 16 }}>
+              {criteriaList.map((c, idx) => {
+                const currentVal = scores[c.id] !== undefined ? scores[c.id] : '';
+                return (
+                  <View 
+                    key={c.id} 
+                    className="bg-white p-5 sm:p-6 rounded-[28px] shadow-xs border border-slate-200/90 flex-row items-center justify-between"
+                  >
+                    <View className="flex-1 pr-4">
+                      <T.Headline className="text-[15px] sm:text-base font-bold text-slate-800 leading-snug">
+                        {c.label}
+                      </T.Headline>
+                      {!!c.desc && (
+                        <T.Body className="text-xs text-slate-500 mt-1 leading-relaxed">{c.desc}</T.Body>
+                      )}
+                    </View>
 
-                  <View className="bg-[#f1f5f9] rounded-xl w-20 h-14 items-center justify-center">
-                    <TextInput
-                      keyboardType="numeric"
-                      placeholder="0"
-                      placeholderTextColor="#cbd5e1"
-                      editable={!readOnly}
-                      value={scores[c.id]}
-                      onChangeText={(v) => handleScoreChange(c.id, v)}
-                      className="text-[20px] text-[#334155] w-full text-center"
-                      style={{ fontFamily: 'Sarabun_700Bold', opacity: readOnly ? 0.7 : 1 }}
-                    />
+                    {/* Spacious Score Box with Max Indicator */}
+                    <View className="items-center shrink-0">
+                      <View 
+                        className="bg-slate-50 border-2 border-emerald-300 rounded-2xl items-center justify-center px-2"
+                        style={{ width: 80, height: 60 }}
+                      >
+                        <TextInput
+                          keyboardType="number-pad"
+                          placeholder="0"
+                          placeholderTextColor="#94A3B8"
+                          editable={!readOnly}
+                          value={currentVal}
+                          onChangeText={(v) => handleScoreChange(c.id, v, c.max)}
+                          className="text-2xl text-emerald-800 text-center font-bold p-0"
+                          style={{ fontFamily: 'Sarabun_700Bold', opacity: readOnly ? 0.7 : 1, width: '100%' }}
+                        />
+                        <T.Label color="#64748B" className="text-[10px] font-bold">เต็ม {c.max}</T.Label>
+                      </View>
+
+                      {!readOnly && (
+                        <TouchableOpacity
+                          onPress={() => handleSetMaxScore(c.id, c.max)}
+                          className="mt-1.5 px-2 py-0.5 bg-emerald-50 rounded-md border border-emerald-200"
+                        >
+                          <T.Label className="text-[10px] font-bold text-emerald-700">ให้เต็ม</T.Label>
+                        </TouchableOpacity>
+                      )}
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
 
             {/* Comments Section */}
@@ -461,14 +525,21 @@ export default function ReviewPhase2Screen({ navigation, route }: any) {
         </ScrollView>
       </View>
 
-      {/* Footer Submit Button - Only show if NOT readOnly */}
+      {/* Footer Submit Button with Safe Insets for Android Navigation Bar */}
       {!readOnly && (
-        <View className="p-6 bg-white border-t border-slate-50">
+        <View 
+          className="bg-white border-t border-slate-100 shadow-md"
+          style={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 12 : 6),
+          }}
+        >
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={isSubmitting}
             activeOpacity={0.8}
-            className="w-full py-5 rounded-[24px] flex-row items-center justify-center gap-3 shadow-lg shadow-green-100"
+            className="w-full py-4 rounded-[22px] flex-row items-center justify-center gap-3 shadow-md shadow-green-100"
             style={{ backgroundColor: '#5A9E3A' }}
           >
             {isSubmitting ? (

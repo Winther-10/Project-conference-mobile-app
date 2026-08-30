@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, TouchableOpacity, ScrollView, Image, Switch, ActivityIndicator, TextInput, Alert, Platform, Modal } from 'react-native';
+import { View, TouchableOpacity, ScrollView, Image, Switch, ActivityIndicator, TextInput, Alert, Platform, Modal, BackHandler } from 'react-native';
 import {
   User, Bell, ShieldCheck, FileCheck, LogOut, ChevronRight,
   Smartphone, Mail, Lock, Languages, Moon, Info, Menu, Settings,
   Shield, Key, History, HelpCircle, ArrowRight, BadgeCheck, RefreshCw, X, ChevronLeft,
   Camera, Zap, ChevronDown, Plus, CheckCircle2, Eye, EyeOff,
-  Phone, Building2, Clock, Globe
+  Phone, Building2, Clock, Globe, AlertCircle
 } from 'lucide-react-native';
 import { useNavigation, useRoute, DrawerActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInUp, FadeInRight, Layout } from 'react-native-reanimated';
 import { useAuth } from '../contexts/AuthContext';
 import { evaluatorService } from '../services/evaluatorService';
 import { T } from '../components/Typography';
@@ -28,6 +27,20 @@ export default function SettingsScreen() {
   const { profile, session, signOut, refreshProfile } = useAuth();
   const [currentTab, setCurrentTab] = useState<'main' | 'profile' | 'notifications' | 'guidelines' | 'security' | 'help' | 'about'>('main');
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // Handle Android Hardware Back Button to return to Settings main menu instead of exiting screen
+  useEffect(() => {
+    const onBackPress = () => {
+      if (currentTab !== 'main') {
+        setCurrentTab('main');
+        return true; // Intercept hardware back button
+      }
+      return false; // Let default navigation back occur when on main tab
+    };
+
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => backHandler.remove();
+  }, [currentTab]);
 
   useEffect(() => {
     if (route.params && (route.params as any).tab) {
@@ -50,61 +63,72 @@ export default function SettingsScreen() {
       default: return (
         <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
           {/* Hero Profile Card */}
-          <Animated.View
-            entering={FadeInDown.duration(800)}
-            style={{ paddingHorizontal: 28, paddingTop: 20 }}
+          <View
+            style={{ paddingHorizontal: 24, paddingTop: 20 }}
           >
             <LinearGradient
               colors={['#A2CB8B', '#5A9E3A']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              className="rounded-[40px] p-8 shadow-xl shadow-green-200 relative overflow-hidden"
+              className="rounded-[32px] p-7 shadow-xl shadow-green-200 relative overflow-hidden"
             >
               <View className="absolute -top-12 -right-12 w-48 h-48 bg-white/10 rounded-full" />
               <View className="absolute -bottom-8 -left-8 w-32 h-32 bg-green-400/20 rounded-full" />
 
-              <View className="flex-row items-center gap-6">
+              <View className="flex-row items-center gap-4">
                 <View className="relative">
-                  <View className="w-24 h-24 bg-white/20 rounded-[32px] items-center justify-center border-2 border-white/30 backdrop-blur-md overflow-hidden">
+                  <View className="w-16 h-16 bg-white/20 rounded-2xl items-center justify-center border-2 border-white/30 backdrop-blur-md overflow-hidden">
                     {profile?.avatar_url ? (
-                      <Image source={{ uri: profile.avatar_url }} style={{ width: '100%', height: '100%', borderRadius: 30 }} resizeMode="cover" />
+                      <Image source={{ uri: profile.avatar_url }} style={{ width: '100%', height: '100%', borderRadius: 16 }} resizeMode="cover" />
                     ) : (
-                      <User size={48} color="white" />
+                      <User size={32} color="white" />
                     )}
                   </View>
-                  <View className="absolute -bottom-1 -right-1 bg-emerald-500 w-8 h-8 rounded-full border-4 border-[#A2CB8B] items-center justify-center">
-                    <BadgeCheck size={14} color="white" />
+                  <View className="absolute -bottom-1 -right-1 bg-emerald-500 w-6 h-6 rounded-full border-2 border-white items-center justify-center shadow-sm">
+                    <CheckCircle2 size={12} color="white" strokeWidth={3} />
                   </View>
                 </View>
-                <View className="flex-1">
-                  <T.Display className="text-white text-2xl mb-1">{profile?.name || 'กรรมการประเมิน'}</T.Display>
-                  <View className="bg-white/20 self-start px-3 py-1 rounded-lg border border-white/10">
-                    <T.Label className="text-white/90 text-[11px] font-bold tracking-widest uppercase">ID : {(session?.user?.id || '').substring(0, 8) || 'REVIEWER'}</T.Label>
+                <View className="flex-1 min-w-0 pr-1">
+                  <T.Display
+                    className="text-white font-bold mb-1"
+                    style={{ fontFamily: 'Sarabun_700Bold', fontSize: 16, lineHeight: 22 }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit={true}
+                    minimumFontScale={0.7}
+                  >
+                    {[profile?.title, profile?.first_name_th, profile?.last_name_th].filter(Boolean).join(' ') || profile?.name || 'กรรมการประเมิน'}
+                  </T.Display>
+                  <View className="bg-white/20 self-start px-2.5 py-0.5 rounded-lg border border-white/10">
+                    <T.Label className="text-white/90 text-[10px] font-bold tracking-wider uppercase">
+                      ID : {(session?.user?.id || '').substring(0, 8) || 'REVIEWER'}
+                    </T.Label>
                   </View>
                 </View>
               </View>
 
-              <View className="h-px bg-white/10 w-full my-6" />
+              <View className="h-px bg-white/15 w-full my-5" />
 
               <View className="flex-row justify-between items-center">
                 <View>
-                  <T.Label className="text-white/60 mb-0.5">สถานะสมาชิก</T.Label>
-                  <T.Title className="text-white text-sm">Verified Reviewer</T.Title>
+                  <T.Label className="text-white/70 text-[11px] mb-0.5">สถานะสมาชิก</T.Label>
+                  <T.Title className="text-white text-sm font-bold">Verified Reviewer</T.Title>
                 </View>
                 <TouchableOpacity
                   onPress={() => setCurrentTab('profile')}
                   activeOpacity={0.8}
-                  className="bg-white px-5 py-2.5 rounded-xl shadow-sm"
+                  className="bg-white px-4 py-2 rounded-xl shadow-sm"
                 >
-                  <T.Label className="text-green-600 font-bold">แก้ไขโปรไฟล์</T.Label>
+                  <T.Label className="text-green-700 text-xs font-bold">แก้ไขโปรไฟล์</T.Label>
                 </TouchableOpacity>
               </View>
             </LinearGradient>
-          </Animated.View>
+          </View>
 
           {/* Settings Groups */}
-          <View className="px-6 mt-10">
-            <T.Label className="text-slate-400 mb-5 ml-2 font-bold tracking-widest uppercase">การจัดการระบบ</T.Label>
+          <View className="px-6 mt-8">
+            <T.Label className="text-slate-400 mb-3.5 ml-2 font-bold tracking-widest uppercase text-[11px]">
+              การจัดการระบบ
+            </T.Label>
 
             <View className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
               <MenuRow
@@ -112,6 +136,7 @@ export default function SettingsScreen() {
                 label="ข้อมูลส่วนตัว"
                 desc="อัปเดตข้อมูลและสังกัดของคุณ"
                 color="#5A9E3A"
+                bgColor="#ECFDF5"
                 onPress={() => setCurrentTab('profile')}
                 showBorder
               />
@@ -119,7 +144,8 @@ export default function SettingsScreen() {
                 icon={Bell}
                 label="การแจ้งเตือน"
                 desc="ตั้งค่าการเตือนและข่าวสาร"
-                color="#F59E0B"
+                color="#D97706"
+                bgColor="#FFFBEB"
                 onPress={() => setCurrentTab('notifications')}
                 showBorder
               />
@@ -127,26 +153,31 @@ export default function SettingsScreen() {
                 icon={FileCheck}
                 label="เกณฑ์การประเมิน"
                 desc="โครงสร้างคะแนนและเกณฑ์การตัดสิน"
-                color="#10B981"
+                color="#059669"
+                bgColor="#D1FAE5"
                 onPress={() => setCurrentTab('guidelines')}
                 showBorder
               />
               <MenuRow
-                icon={Shield}
+                icon={ShieldCheck}
                 label="ความปลอดภัย"
                 desc="เปลี่ยนรหัสผ่านและการเข้าถึง"
-                color="#A2CB8B"
+                color="#2563EB"
+                bgColor="#EFF6FF"
                 onPress={() => setCurrentTab('security')}
               />
             </View>
 
-            <T.Label className="text-slate-400 mb-5 mt-10 ml-2 font-bold tracking-widest uppercase">สนับสนุน</T.Label>
+            <T.Label className="text-slate-400 mb-3.5 mt-8 ml-2 font-bold tracking-widest uppercase text-[11px]">
+              สนับสนุน
+            </T.Label>
             <View className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
               <MenuRow
                 icon={HelpCircle}
                 label="ช่วยเหลือและคำแนะนำ"
                 desc="ติดต่อทีมงานหรือดูคำถามที่พบบ่อย"
-                color="#64748B"
+                color="#4F46E5"
+                bgColor="#EEF2FF"
                 onPress={() => setCurrentTab('help')}
                 showBorder
               />
@@ -155,6 +186,7 @@ export default function SettingsScreen() {
                 label="เกี่ยวกับแอปพลิเคชัน"
                 desc="เวอร์ชัน 1.2.0 (Build 85)"
                 color="#64748B"
+                bgColor="#F8FAFC"
                 onPress={() => setCurrentTab('about')}
               />
             </View>
@@ -163,10 +195,10 @@ export default function SettingsScreen() {
             <TouchableOpacity
               onPress={handleSignOut}
               activeOpacity={0.7}
-              className="mt-10 mb-20 bg-rose-50 border border-rose-100 py-5 rounded-[24px] flex-row justify-center items-center gap-3"
+              className="mt-8 mb-20 bg-rose-50 border border-rose-100 py-4 rounded-[20px] flex-row justify-center items-center gap-2.5"
             >
-              <LogOut size={20} color="#E11D48" />
-              <T.Title className="text-rose-600 font-bold">ออกจากระบบ</T.Title>
+              <LogOut size={18} color="#E11D48" />
+              <T.Title className="text-rose-600 font-bold text-sm">ออกจากระบบ</T.Title>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -195,8 +227,7 @@ export default function SettingsScreen() {
       {/* Custom Logout Confirmation Modal */}
       <Modal visible={showLogoutModal} transparent animationType="fade" onRequestClose={() => setShowLogoutModal(false)}>
         <View className="flex-1 bg-black/60 items-center justify-center px-6" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
-          <Animated.View
-            entering={FadeInUp.duration(300)}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -225,15 +256,17 @@ export default function SettingsScreen() {
                 marginBottom: 20,
               }}
             >
-              <LogOut size={32} color="#EF4444" />
+              <LogOut size={34} color="#EF4444" style={{ marginLeft: 2 }} />
             </View>
 
-            {/* Title & Description */}
+            {/* Modal Title */}
             <T.Headline className="text-xl font-bold text-slate-800 text-center mb-2" style={{ textAlign: 'center', marginBottom: 8, fontFamily: 'Sarabun_700Bold' }}>
-              ออกจากระบบ
+              ออกจากระบบ?
             </T.Headline>
+
+            {/* Modal Description */}
             <T.ThaiBody className="text-sm text-slate-500 text-center leading-relaxed mb-8" style={{ textAlign: 'center', marginBottom: 28, fontFamily: 'Sarabun_400Regular' }}>
-              คุณต้องการออกจากระบบบัญชีกรรมการประเมินนี้ใช่หรือไม่?
+              คุณต้องการออกจากระบบ Reviewer Portal ใช่หรือไม่? คุณจะต้องเข้าสู่ระบบใหม่อีกครั้งเพื่อประเมินบทความ
             </T.ThaiBody>
 
             {/* Action Buttons */}
@@ -246,8 +279,6 @@ export default function SettingsScreen() {
                   paddingVertical: 14,
                   borderRadius: 20,
                   backgroundColor: '#F1F5F9',
-                  borderWidth: 1,
-                  borderColor: '#E2E8F0',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -278,7 +309,7 @@ export default function SettingsScreen() {
                 <T.Title style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>ยืนยัน</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
@@ -289,19 +320,26 @@ export default function SettingsScreen() {
 
 // --- Helper Components ---
 
-function MenuRow({ icon: Icon, label, desc, color, onPress, showBorder }: any) {
+function MenuRow({ icon: Icon, label, desc, color, bgColor, onPress, showBorder }: any) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.6}
-      className={`p-6 flex-row items-center gap-5 ${showBorder ? 'border-b border-slate-50' : ''}`}
+      activeOpacity={0.7}
+      className={`p-4 sm:p-5 flex-row items-center gap-4 ${showBorder ? 'border-b border-slate-100' : ''}`}
     >
-      <View className="w-14 h-14 rounded-2xl items-center justify-center shadow-sm" style={{ backgroundColor: `${color}15` }}>
-        <Icon size={26} color={color} strokeWidth={1.5} />
+      <View 
+        className="w-12 h-12 rounded-2xl items-center justify-center border border-slate-100 shrink-0" 
+        style={{ backgroundColor: bgColor || '#F8FAFC' }}
+      >
+        <Icon size={22} color={color} strokeWidth={2} />
       </View>
-      <View className="flex-1">
-        <T.Title className="text-slate-800 text-[17px] mb-1">{label}</T.Title>
-        <T.Label className="text-slate-400 text-[13px]">{desc}</T.Label>
+      <View className="flex-1 min-w-0">
+        <T.Title className="text-slate-800 text-[15px] font-bold mb-0.5" style={{ fontFamily: 'Sarabun_700Bold' }}>
+          {label}
+        </T.Title>
+        <T.Label className="text-slate-400 text-[12px]" numberOfLines={1} style={{ fontFamily: 'Sarabun_400Regular' }}>
+          {desc}
+        </T.Label>
       </View>
       <ChevronRight size={18} color="#CBD5E1" />
     </TouchableOpacity>
@@ -334,7 +372,6 @@ const ProfileTab = ({ onBack }: any) => {
   const [lastNameTh, setLastNameTh] = useState(profile?.last_name_th || '');
   const [firstNameEn, setFirstNameEn] = useState(profile?.first_name_en || '');
   const [lastNameEn, setLastNameEn] = useState(profile?.last_name_en || '');
-  const [academicPosition, setAcademicPosition] = useState(profile?.academic_position || '');
   const [institution, setInstitution] = useState(profile?.institution || '');
   const [phone, setPhone] = useState(profile?.phone || '');
   const [avatarUri, setAvatarUri] = useState<string | null>(profile?.avatar_url || null);
@@ -357,7 +394,6 @@ const ProfileTab = ({ onBack }: any) => {
       setLastNameTh(profile.last_name_th || '');
       setFirstNameEn(profile.first_name_en || '');
       setLastNameEn(profile.last_name_en || '');
-      setAcademicPosition(profile.academic_position || '');
       setInstitution(profile.institution || '');
       setPhone(profile.phone || '');
       setAvatarUri(profile.avatar_url || null);
@@ -416,7 +452,6 @@ const ProfileTab = ({ onBack }: any) => {
     lastNameTh !== (profile?.last_name_th || '') ||
     firstNameEn !== (profile?.first_name_en || '') ||
     lastNameEn !== (profile?.last_name_en || '') ||
-    academicPosition !== (profile?.academic_position || '') ||
     institution !== (profile?.institution || '') ||
     phone !== (profile?.phone || '') ||
     avatarFile !== null;
@@ -443,7 +478,6 @@ const ProfileTab = ({ onBack }: any) => {
         first_name_en: firstNameEn,
         last_name_en: lastNameEn,
         institution,
-        academic_position: academicPosition,
         phone,
         avatar_url: avatarUrl,
       });
@@ -514,12 +548,11 @@ const ProfileTab = ({ onBack }: any) => {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       {/* Success Modal */}
       <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => { }}>
         <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
-          <Animated.View
-            entering={FadeInUp}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -556,15 +589,14 @@ const ProfileTab = ({ onBack }: any) => {
                 <T.Title color="white" style={{ color: '#FFFFFF' }}>กลับไปหน้าตั้งค่าระบบ</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
       {/* Add Expertise Modal */}
       <Modal visible={showAddExpertiseModal} transparent animationType="fade" onRequestClose={() => setShowAddExpertiseModal(false)}>
         <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
-          <Animated.View
-            entering={FadeInUp}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -597,9 +629,9 @@ const ProfileTab = ({ onBack }: any) => {
                   placeholder="เช่น Machine Learning, UX/UI, IoT"
                   placeholderTextColor="#CBD5E1"
                   autoFocus
-                  className="text-slate-800 font-bold"
+                  className="text-slate-800"
                   style={{
-                    fontFamily: 'Sarabun_400Regular',
+                    fontFamily: 'Sarabun_500Medium',
                     color: '#1E293B',
                     outlineStyle: 'none',
                     paddingVertical: 10,
@@ -641,17 +673,16 @@ const ProfileTab = ({ onBack }: any) => {
                 )}
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
       <SubScreenHeader title="Profile" thaiTitle="ข้อมูลส่วนตัว" onBack={onBack} />
-      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 20, paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 24, paddingTop: 16, paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
 
         {/* Top Profile Card */}
-        <Animated.View
-          entering={FadeInDown.duration(600)}
-          className="bg-white rounded-[40px] border border-slate-100 shadow-sm"
+        <View
+          className="bg-white rounded-[32px] border border-slate-100 shadow-sm"
           style={{ paddingTop: 28, paddingBottom: 22, paddingHorizontal: 24, alignItems: 'center', marginBottom: 16 }}
         >
           <View className="relative mb-4 self-center">
@@ -671,7 +702,14 @@ const ProfileTab = ({ onBack }: any) => {
               <Camera size={18} color="white" />
             </TouchableOpacity>
           </View>
-          <T.Display className="text-slate-800 text-2xl mb-2.5 text-center font-bold">{profile?.name || 'Reviewer Name'}</T.Display>
+          <T.Display
+            className="text-slate-800 text-lg sm:text-xl mb-2.5 text-center font-bold"
+            numberOfLines={1}
+            adjustsFontSizeToFit={true}
+            minimumFontScale={0.75}
+          >
+            {[title, firstNameTh, lastNameTh].filter(Boolean).join(' ') || profile?.name || 'Reviewer Name'}
+          </T.Display>
           <View
             style={{
               backgroundColor: '#F0FDF4',
@@ -687,7 +725,7 @@ const ProfileTab = ({ onBack }: any) => {
           >
             <T.Label style={{ color: '#16A34A', fontWeight: '700', fontSize: 13 }}>ID : REV-{reviewerIdShort}</T.Label>
           </View>
-        </Animated.View>
+        </View>
 
         {/* General Info Section */}
         <View className="bg-white rounded-[40px] p-7 border border-slate-100 shadow-sm mb-5">
@@ -728,16 +766,7 @@ const ProfileTab = ({ onBack }: any) => {
           {/* 6. นามสกุล (อังกฤษ) */}
           <ProfileInput label="นามสกุล (อังกฤษ)" value={lastNameEn} onChangeText={setLastNameEn} placeholder="Last name" />
 
-          {/* 7. ตำแหน่งทางวิชาการ */}
-          <SearchableSelect
-            label="ตำแหน่งทางวิชาการ"
-            value={academicPosition}
-            options={ACADEMIC_POSITIONS}
-            placeholder="เลือก / พิมพ์ตำแหน่ง"
-            onSelect={setAcademicPosition}
-          />
-
-          {/* 8. เบอร์โทรศัพท์ */}
+          {/* 7. เบอร์โทรศัพท์ */}
           <ProfileInput
             label="เบอร์โทรศัพท์"
             value={phone}
@@ -746,7 +775,7 @@ const ProfileTab = ({ onBack }: any) => {
             keyboardType="numeric"
             maxLength={10}
             error={phoneError}
-            hint={!phoneError && phone ? "✓ กรอกครบ 10 หลักแล้ว" : "กรุณากรอกเฉพาะตัวเลข 10 หลัก ไม่ต้องใส่เครื่องหมายขีด (-)"}
+            hint={!phoneError && phone ? "กรอกครบ 10 หลักแล้ว" : "กรุณากรอกเฉพาะตัวเลข 10 หลัก ไม่ต้องใส่เครื่องหมายขีด (-)"}
           />
 
           {/* 9. มหาวิทยาลัย/หน่วยงาน (INSTITUTION) */}
@@ -818,16 +847,16 @@ const ProfileTab = ({ onBack }: any) => {
           )}
         </TouchableOpacity>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const ProfileInput = ({ label, value, onChangeText, disabled, placeholder, keyboardType, maxLength, error, hint }: any) => (
   <View className="mb-5">
     <View className="flex-row items-center justify-between mb-2 ml-1">
-      <T.Label className="text-slate-400 font-bold text-[12px] uppercase tracking-wider">{label}</T.Label>
+      <T.Label className="text-slate-400 font-bold text-[12px] uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>{label}</T.Label>
       {maxLength && !disabled && (
-        <T.Label className={`text-[11px] font-bold ${value?.length === maxLength ? 'text-emerald-600' : 'text-slate-400'}`}>
+        <T.Label className={`text-[11px] font-bold ${value?.length === maxLength ? 'text-emerald-600' : 'text-slate-400'}`} style={{ fontFamily: 'Sarabun_700Bold' }}>
           {value?.length || 0}/{maxLength}
         </T.Label>
       )}
@@ -841,9 +870,9 @@ const ProfileInput = ({ label, value, onChangeText, disabled, placeholder, keybo
         placeholderTextColor="#CBD5E1"
         keyboardType={keyboardType}
         maxLength={maxLength}
-        className="text-slate-800 font-bold"
+        className="text-slate-800"
         style={{
-          fontFamily: 'Sarabun_400Regular',
+          fontFamily: 'Sarabun_500Medium',
           color: disabled ? '#64748B' : '#1E293B',
           outlineStyle: 'none',
           paddingVertical: 8,
@@ -852,21 +881,46 @@ const ProfileInput = ({ label, value, onChangeText, disabled, placeholder, keybo
       />
     </View>
     {error ? (
-      <T.Label className="text-rose-500 text-xs mt-1.5 ml-1 font-bold">⚠️ {error}</T.Label>
+      <View className="flex-row items-center gap-1 mt-1.5 ml-1">
+        <AlertCircle size={12} color="#f43f5e" />
+        <T.Label className="text-rose-500 text-xs font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>{error}</T.Label>
+      </View>
     ) : hint ? (
-      <T.Label className={`text-xs mt-1.5 ml-1 ${value?.length === maxLength ? 'text-emerald-600 font-bold' : 'text-slate-400'}`}>{hint}</T.Label>
+      <T.Label className={`text-xs mt-1.5 ml-1 ${value?.length === maxLength ? 'text-emerald-600 font-bold' : 'text-slate-400'}`} style={{ fontFamily: 'Sarabun_400Regular' }}>{hint}</T.Label>
     ) : null}
   </View>
 );
 
 const ExpertiseTag = ({ label, onRemove }: { label: string; onRemove?: () => void }) => (
   <View className="flex-row items-center gap-2 bg-green-50 px-5 py-3 rounded-2xl border border-green-100">
-    <T.Label className="text-green-700 font-bold">{label}</T.Label>
+    <T.Label className="text-green-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>{label}</T.Label>
     <TouchableOpacity onPress={onRemove} activeOpacity={0.6}>
       <X size={14} color="#5A9E3A" strokeWidth={2.5} />
     </TouchableOpacity>
   </View>
 );
+
+const SwitchRow = ({ label, value, onValueChange, icon: Icon, color, last, disabled }: any) => {
+  return (
+    <View
+      className={`flex-row items-center justify-between py-5 ${last ? '' : 'border-b border-slate-50'}`}
+      style={{ opacity: disabled ? 0.4 : 1 }}
+    >
+      <View className="flex-row items-center gap-4 flex-1 pr-3">
+        <View className="w-10 h-10 rounded-xl items-center justify-center border border-slate-100 shrink-0" style={{ backgroundColor: `${color}15` }}>
+          <Icon size={20} color={color} />
+        </View>
+        <T.Title className="text-slate-700 text-[15px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>{label}</T.Title>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        trackColor={{ true: '#A2CB8B', false: Platform.OS === 'web' ? '#dfdfdf' : undefined }}
+      />
+    </View>
+  );
+};
 
 const NotificationsTab = ({ onBack }: any) => {
   const { session } = useAuth();
@@ -911,9 +965,9 @@ const NotificationsTab = ({ onBack }: any) => {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       <SubScreenHeader title="Notifications" thaiTitle="การแจ้งเตือน" onBack={onBack} />
-      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 24, paddingBottom: 110 }}>
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 24, paddingTop: 16, paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
         <View className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-sm relative">
           {isLoading ? (
             <View className="py-12 items-center justify-center">
@@ -956,13 +1010,16 @@ const NotificationsTab = ({ onBack }: any) => {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const SecurityTab = ({ onBack }: any) => {
+  const { session } = useAuth();
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -979,8 +1036,12 @@ const SecurityTab = ({ onBack }: any) => {
 
   const handleChangePassword = async () => {
     setErrorMessage('');
+    if (!currentPassword) {
+      setErrorMessage('กรุณากรอกรหัสผ่านเดิม');
+      return;
+    }
     if (!newPassword || newPassword.length < 6) {
-      setErrorMessage('รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
+      setErrorMessage('รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -990,9 +1051,24 @@ const SecurityTab = ({ onBack }: any) => {
 
     setIsSaving(true);
     try {
+      // 1. Verify current password
+      const userEmail = session?.user?.email;
+      if (userEmail) {
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
+          email: userEmail.trim().toLowerCase(),
+          password: currentPassword,
+        });
+        if (signInErr) {
+          console.log('Current password verification failed:', signInErr.message);
+          throw new Error('รหัสผ่านเดิมไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+        }
+      }
+
+      // 2. Update to new password
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
 
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setShowSuccessModal(true);
@@ -1007,12 +1083,11 @@ const SecurityTab = ({ onBack }: any) => {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       {/* Success Modal */}
       <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => setShowSuccessModal(false)}>
         <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
-          <Animated.View
-            entering={FadeInUp}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -1031,7 +1106,7 @@ const SecurityTab = ({ onBack }: any) => {
               <View className="w-20 h-20 bg-emerald-100 rounded-full items-center justify-center mb-6" style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
                 <CheckCircle2 size={40} color="#059669" />
               </View>
-              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ textAlign: 'center', marginBottom: 8 }}>เปลี่ยนรหัสผ่านสำเร็จ!</T.Headline>
+              <T.Headline className="text-2xl text-center text-slate-800 mb-2" style={{ textAlign: 'center', marginBottom: 8, fontFamily: 'Sarabun_700Bold' }}>เปลี่ยนรหัสผ่านสำเร็จ!</T.Headline>
               <T.ThaiBody className="text-center text-slate-500 leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular', textAlign: 'center' }}>
                 คุณสามารถใช้รหัสผ่านใหม่นี้ในการเข้าสู่ระบบครั้งต่อไป
               </T.ThaiBody>
@@ -1046,18 +1121,17 @@ const SecurityTab = ({ onBack }: any) => {
                 className="w-full py-5 rounded-[24px] items-center shadow-lg shadow-green-200"
                 style={{ backgroundColor: '#5A9E3A', width: '100%', borderRadius: 24, paddingVertical: 18, alignItems: 'center' }}
               >
-                <T.Title color="white" style={{ color: '#FFFFFF' }}>กลับไปหน้าตั้งค่าระบบ</T.Title>
+                <T.Title color="white" style={{ color: '#FFFFFF', fontFamily: 'Sarabun_700Bold' }}>กลับไปหน้าตั้งค่าระบบ</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
       <SubScreenHeader title="Security" thaiTitle="ความปลอดภัย" onBack={onBack} />
-      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 110 }}>
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ padding: 24, paddingTop: 16, paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
         {/* Password Change Card */}
-        <Animated.View
-          entering={FadeInDown.duration(600)}
+        <View
           className="bg-white rounded-[36px] border border-slate-100 shadow-sm"
           style={{ padding: 26, marginBottom: 24 }}
         >
@@ -1065,21 +1139,48 @@ const SecurityTab = ({ onBack }: any) => {
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
               <Lock size={18} color="#5A9E3A" />
             </View>
-            <T.Title className="text-lg font-bold text-slate-800">เปลี่ยนรหัสผ่าน</T.Title>
+            <T.Title className="text-lg text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>เปลี่ยนรหัสผ่าน</T.Title>
           </View>
 
           <View className="h-px bg-slate-50 w-full mb-6" />
 
-          {/* New Password Input */}
+          {/* Current Password Input */}
           <View className="mb-5">
-            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</T.Label>
+            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>รหัสผ่านเดิม</T.Label>
             <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 relative">
               <View style={{ marginRight: 12 }}>
                 <Key size={18} color="#94A3B8" />
               </View>
               <TextInput
-                className="flex-1 text-slate-800 font-bold text-[15px] pr-10"
-                style={{ fontFamily: 'Sarabun_400Regular' }}
+                className="flex-1 text-slate-800 text-[15px] pr-10"
+                style={{ fontFamily: 'Sarabun_500Medium' }}
+                value={currentPassword}
+                onChangeText={setCurrentPassword}
+                placeholder="กรอกรหัสผ่านปัจจุบัน"
+                placeholderTextColor="#CBD5E1"
+                secureTextEntry={!showCurrentPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                onPress={() => setShowCurrentPassword(!showCurrentPassword)}
+                style={{ position: 'absolute', right: 16 }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                {showCurrentPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* New Password Input */}
+          <View className="mb-5">
+            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</T.Label>
+            <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 relative">
+              <View style={{ marginRight: 12 }}>
+                <Key size={18} color="#94A3B8" />
+              </View>
+              <TextInput
+                className="flex-1 text-slate-800 text-[15px] pr-10"
+                style={{ fontFamily: 'Sarabun_500Medium' }}
                 value={newPassword}
                 onChangeText={setNewPassword}
                 placeholder="••••••••"
@@ -1099,14 +1200,14 @@ const SecurityTab = ({ onBack }: any) => {
 
           {/* Confirm Password Input */}
           <View className="mb-5">
-            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">ยืนยันรหัสผ่านใหม่</T.Label>
+            <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>ยืนยันรหัสผ่านใหม่</T.Label>
             <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5 relative">
               <View style={{ marginRight: 12 }}>
                 <Key size={18} color="#94A3B8" />
               </View>
               <TextInput
-                className="flex-1 text-slate-800 font-bold text-[15px] pr-10"
-                style={{ fontFamily: 'Sarabun_400Regular' }}
+                className="flex-1 text-slate-800 text-[15px] pr-10"
+                style={{ fontFamily: 'Sarabun_500Medium' }}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 placeholder="••••••••"
@@ -1125,14 +1226,14 @@ const SecurityTab = ({ onBack }: any) => {
           </View>
 
           {errorMessage ? (
-            <T.Body style={{ color: '#EF4444', fontSize: 13, marginBottom: 12, marginLeft: 4 }}>
+            <T.Body style={{ color: '#EF4444', fontSize: 13, marginBottom: 12, marginLeft: 4, fontFamily: 'Sarabun_400Regular' }}>
               {errorMessage}
             </T.Body>
           ) : null}
 
           <TouchableOpacity
             onPress={handleChangePassword}
-            disabled={isSaving || !newPassword || !confirmPassword}
+            disabled={isSaving || !currentPassword || !newPassword || !confirmPassword}
             activeOpacity={0.85}
             style={{
               backgroundColor: '#5A9E3A',
@@ -1149,28 +1250,27 @@ const SecurityTab = ({ onBack }: any) => {
               shadowOpacity: 0.25,
               shadowRadius: 8,
               elevation: 4,
-              opacity: (isSaving || !newPassword || !confirmPassword) ? 0.6 : 1,
+              opacity: (isSaving || !currentPassword || !newPassword || !confirmPassword) ? 0.6 : 1,
             }}
           >
             {isSaving ? (
               <ActivityIndicator color="white" size="small" />
             ) : (
-              <T.Title style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>บันทึกรหัสผ่านใหม่</T.Title>
+              <T.Title style={{ color: '#FFFFFF', fontSize: 16, fontFamily: 'Sarabun_700Bold' }}>บันทึกรหัสผ่านใหม่</T.Title>
             )}
           </TouchableOpacity>
-        </Animated.View>
+        </View>
 
         {/* Active Devices Card */}
-        <Animated.View
-          entering={FadeInDown.delay(200).duration(600)}
-          className="bg-white border border-slate-100 rounded-[36px] shadow-sm mb-10"
-          style={{ padding: 26 }}
+        <View
+          className="bg-white border border-slate-100 rounded-[32px] shadow-sm mb-10"
+          style={{ padding: 24 }}
         >
           <View className="flex-row items-center gap-3 mb-5">
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#FFFBEB', alignItems: 'center', justifyContent: 'center' }}>
               <Smartphone size={18} color="#F59E0B" />
             </View>
-            <T.Title className="text-lg font-bold text-slate-800">อุปกรณ์ที่ใช้งานอยู่</T.Title>
+            <T.Title className="text-lg text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>อุปกรณ์ที่ใช้งานอยู่</T.Title>
           </View>
 
           <View className="h-px bg-slate-50 w-full mb-6" />
@@ -1181,64 +1281,20 @@ const SecurityTab = ({ onBack }: any) => {
                 <Smartphone size={22} color="#64748B" />
               </View>
               <View>
-                <T.Title className="text-[15px] font-bold text-slate-800">อุปกรณ์ปัจจุบัน</T.Title>
-                <T.Label className="text-emerald-500 font-bold text-[10px] mt-0.5">ACTIVE NOW</T.Label>
+                <T.Title className="text-[15px] text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>อุปกรณ์ปัจจุบัน</T.Title>
+                <T.Label className="text-emerald-500 font-bold text-[10px] mt-0.5" style={{ fontFamily: 'Sarabun_700Bold' }}>ACTIVE NOW</T.Label>
               </View>
             </View>
           </View>
-        </Animated.View>
+        </View>
       </ScrollView>
-    </SafeAreaView>
-  );
-};
-
-const InputField = ({ label, value, placeholder, secure, icon: Icon, last }: any) => {
-  const [text, setText] = useState(value || '');
-  return (
-    <View className={last ? '' : 'mb-5'}>
-      <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">{label}</T.Label>
-      <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3.5">
-        <View style={{ marginRight: 12 }}>
-          <Icon size={18} color="#94A3B8" />
-        </View>
-        <TextInput
-          className="flex-1 text-slate-800 font-bold text-[15px]"
-          style={{ fontFamily: 'Sarabun_400Regular' }}
-          value={text}
-          onChangeText={setText}
-          placeholder={placeholder}
-          placeholderTextColor="#CBD5E1"
-          secureTextEntry={secure}
-        />
-      </View>
-    </View>
-  );
-};
-
-const SwitchRow = ({ label, value, onValueChange, icon: Icon, color, last, disabled }: any) => {
-  return (
-    <View
-      className={`flex-row items-center justify-between py-5 ${last ? '' : 'border-b border-slate-50'}`}
-      style={{ opacity: disabled ? 0.4 : 1 }}
-    >
-      <View className="flex-row items-center gap-4">
-        <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${color}10` }}>
-          <Icon size={20} color={color} />
-        </View>
-        <T.Title className="text-slate-700 text-[15px]">{label}</T.Title>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        disabled={disabled}
-        trackColor={{ true: '#A2CB8B', false: Platform.OS === 'web' ? '#dfdfdf' : undefined }}
-      />
     </View>
   );
 };
 
 const HelpTab = ({ onBack }: { onBack: () => void }) => {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [expandAll, setExpandAll] = useState(false);
 
   const faqs = [
     {
@@ -1263,123 +1319,139 @@ const HelpTab = ({ onBack }: { onBack: () => void }) => {
     },
   ];
 
+  const handleToggleExpandAll = () => {
+    setExpandAll(!expandAll);
+    setOpenFaq(null);
+  };
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       <SubScreenHeader title="Help & Support" thaiTitle="ช่วยเหลือและคำแนะนำ" onBack={onBack} />
       <ScrollView
         style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: 24, paddingTop: 16, paddingBottom: 140 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Contact Info Card */}
-        <Animated.View
-          entering={FadeInDown.duration(600)}
+        <View
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 28,
+            borderRadius: 32,
             padding: 24,
             marginBottom: 20,
             borderWidth: 1,
-            borderColor: '#E2E8F0',
+            borderColor: '#F1F5F9',
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.05,
+            shadowOpacity: 0.04,
             shadowRadius: 10,
             elevation: 2,
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D1FAE5' }}>
               <Phone size={22} color="#5A9E3A" />
             </View>
             <View style={{ flex: 1 }}>
-              <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
+              <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A', lineHeight: 24 }}>
                 ติดต่อทีมงานและฝ่ายประสานงาน
               </T.Title>
-              <T.Label style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>
+              <T.Label style={{ fontSize: 12, color: '#94A3B8', marginTop: 2, fontFamily: 'Sarabun_500Medium' }}>
                 Direct Support สำหรับคณะกรรมการ
               </T.Label>
             </View>
           </View>
 
-          <View style={{ gap: 14 }}>
-            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+          <View style={{ gap: 12 }}>
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#F1F5F9', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
               <Phone size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
-                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>โทรศัพท์</T.Label>
-                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>044-611221 ต่อ 6611, 6612</T.Title>
-                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'Sarabun_400Regular' }}>โทรสาร: 044-611221-858</T.ThaiBody>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'Sarabun_700Bold' }}>โทรศัพท์</T.Label>
+                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2, fontFamily: 'Sarabun_700Bold' }}>044-611221 ต่อ 6611, 6612</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'Sarabun_400Regular', lineHeight: 18 }}>โทรสาร: 044-611221-858</T.ThaiBody>
               </View>
             </View>
 
-            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#F1F5F9', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
               <Mail size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
-                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>อีเมลประสานงาน</T.Label>
-                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>comsci_bru@hotmail.com</T.Title>
-                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'Sarabun_400Regular' }}>ติดต่อสอบถามทางอีเมล</T.ThaiBody>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'Sarabun_700Bold' }}>อีเมลประสานงาน</T.Label>
+                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2, fontFamily: 'Sarabun_700Bold' }}>comsci_bru@hotmail.com</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'Sarabun_400Regular', lineHeight: 18 }}>ติดต่อสอบถามทางอีเมล</T.ThaiBody>
               </View>
             </View>
 
-            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#F1F5F9', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
               <Clock size={20} color="#D97706" style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
-                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>เวลาทำการ</T.Label>
-                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>จันทร์ - ศุกร์ 08:30 - 16:30 น.</T.Title>
-                <T.ThaiBody style={{ fontSize: 12, color: '#B45309', fontWeight: '600', marginTop: 2, fontFamily: 'Sarabun_500Medium' }}>ปิดวันหยุดนักขัตฤกษ์</T.ThaiBody>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'Sarabun_700Bold' }}>เวลาทำการ</T.Label>
+                <T.Title style={{ fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2, fontFamily: 'Sarabun_700Bold' }}>จันทร์ - ศุกร์ 08:30 - 16:30 น.</T.Title>
+                <T.ThaiBody style={{ fontSize: 12, color: '#B45309', fontWeight: '600', marginTop: 2, fontFamily: 'Sarabun_500Medium', lineHeight: 18 }}>ปิดวันหยุดนักขัตฤกษ์</T.ThaiBody>
               </View>
             </View>
 
-            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+            <View style={{ backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#F1F5F9', flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
               <Building2 size={20} color="#5A9E3A" style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
-                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 }}>สถานที่ติดต่อ</T.Label>
-                <T.Title style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginTop: 2, lineHeight: 22 }}>มหาวิทยาลัยราชภัฏบุรีรัมย์ อาคาร 5 ชั้น 2 สาขาวิชาวิทยาการคอมพิวเตอร์</T.Title>
+                <T.Label style={{ fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'Sarabun_700Bold' }}>สถานที่ติดต่อ</T.Label>
+                <T.Title style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginTop: 2, lineHeight: 22, fontFamily: 'Sarabun_700Bold' }}>มหาวิทยาลัยราชภัฏบุรีรัมย์ อาคาร 5 ชั้น 2 สาขาวิชาวิทยาการคอมพิวเตอร์</T.Title>
                 <T.ThaiBody style={{ fontSize: 12, color: '#64748B', marginTop: 4, lineHeight: 20, fontFamily: 'Sarabun_400Regular' }}>439 ถนน จิระ ตำบลในเมือง อำเภอเมือง จังหวัดบุรีรัมย์ 31000</T.ThaiBody>
               </View>
             </View>
           </View>
-        </Animated.View>
+        </View>
 
         {/* FAQ Section */}
-        <Animated.View
-          entering={FadeInDown.delay(150).duration(600)}
+        <View
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 28,
+            borderRadius: 32,
             padding: 24,
             marginBottom: 20,
             borderWidth: 1,
-            borderColor: '#E2E8F0',
+            borderColor: '#F1F5F9',
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.05,
+            shadowOpacity: 0.04,
             shadowRadius: 10,
             elevation: 2,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' }}>
-              <HelpCircle size={22} color="#3B82F6" />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#DBEAFE' }}>
+                <HelpCircle size={22} color="#3B82F6" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A', lineHeight: 24 }}>
+                  คำถามที่พบบ่อย (FAQ)
+                </T.Title>
+                <T.Label style={{ fontSize: 12, color: '#94A3B8', marginTop: 2, fontFamily: 'Sarabun_500Medium' }}>
+                  คำแนะนำและวิธีแก้ปัญหาเบื้องต้น
+                </T.Label>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
-                คำถามที่พบบ่อย (FAQ)
-              </T.Title>
-              <T.Label style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>
-                คำแนะนำและวิธีแก้ปัญหาเบื้องต้น
+            <TouchableOpacity 
+              onPress={handleToggleExpandAll}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200"
+            >
+              <T.Label style={{ color: '#475569', fontSize: 11, fontFamily: 'Sarabun_700Bold' }}>
+                {expandAll ? 'ย่อทั้งหมด' : 'เปิดทั้งหมด'}
               </T.Label>
-            </View>
+            </TouchableOpacity>
           </View>
 
           <View style={{ gap: 12 }}>
             {faqs.map((faq, idx) => {
-              const isOpen = openFaq === idx;
+              const isOpen = expandAll || openFaq === idx;
               return (
                 <TouchableOpacity
                   key={idx}
                   activeOpacity={0.85}
-                  onPress={() => setOpenFaq(isOpen ? null : idx)}
+                  onPress={() => {
+                    if (expandAll) setExpandAll(false);
+                    setOpenFaq(isOpen && !expandAll ? null : idx);
+                  }}
                   style={{
                     padding: 16,
                     borderRadius: 20,
@@ -1389,13 +1461,13 @@ const HelpTab = ({ onBack }: { onBack: () => void }) => {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                    <T.Title style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, lineHeight: 22 }}>
+                    <T.Title style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, lineHeight: 22, fontFamily: 'Sarabun_700Bold' }}>
                       {{ ...faq }.q}
                     </T.Title>
                     <ChevronDown size={18} color={isOpen ? '#5A9E3A' : '#94A3B8'} style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }} />
                   </View>
                   {isOpen && (
-                    <T.ThaiBody style={{ fontSize: 13, color: '#334155', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#D1FAE5', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>
+                    <T.ThaiBody style={{ fontSize: 13, color: '#1E293B', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#D1FAE5', lineHeight: 24, fontFamily: 'Sarabun_400Regular' }}>
                       {faq.a}
                     </T.ThaiBody>
                   )}
@@ -1403,9 +1475,9 @@ const HelpTab = ({ onBack }: { onBack: () => void }) => {
               );
             })}
           </View>
-        </Animated.View>
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -1429,103 +1501,85 @@ const AboutTab = ({ onBack }: { onBack: () => void }) => {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       <SubScreenHeader title="About Application" thaiTitle="เกี่ยวกับแอปพลิเคชัน" onBack={onBack} />
       <ScrollView
         style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: 24, paddingTop: 16, paddingBottom: 140 }}
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Brand Header Card */}
-        <Animated.View
-          entering={FadeInDown.duration(600)}
+        <View
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 28,
-            padding: 28,
-            alignItems: 'center',
+            borderRadius: 32,
+            padding: 26,
             marginBottom: 20,
+            alignItems: 'center',
             borderWidth: 1,
-            borderColor: '#E2E8F0',
+            borderColor: '#F1F5F9',
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.05,
+            shadowOpacity: 0.04,
             shadowRadius: 10,
             elevation: 2,
           }}
         >
           <View
             style={{
-              width: 88,
-              height: 88,
+              width: 80,
+              height: 80,
               borderRadius: 24,
               backgroundColor: '#ECFDF5',
-              borderWidth: 1,
-              borderColor: '#D1FAE5',
               alignItems: 'center',
               justifyContent: 'center',
-              marginBottom: 18,
-              padding: 8,
+              marginBottom: 16,
+              borderWidth: 1,
+              borderColor: '#D1FAE5',
+              padding: 10,
             }}
           >
             <Image
               source={require('../../assets/bru-web-logo-en.png')}
               resizeMode="contain"
-              style={{ width: 64, height: 64 }}
+              style={{ width: '100%', height: '100%' }}
             />
           </View>
-          <T.Headline
-            style={{
-              fontSize: 20,
-              fontFamily: 'Sarabun_700Bold',
-              color: '#0F172A',
-              textAlign: 'center',
-              marginBottom: 6,
-              lineHeight: 28,
-            }}
-          >
+          <T.Headline style={{ fontSize: 20, fontFamily: 'Sarabun_700Bold', color: '#0F172A', textAlign: 'center', marginBottom: 4 }}>
             {conferenceName}
           </T.Headline>
-          <T.ThaiBody
-            style={{
-              fontSize: 14,
-              color: '#64748B',
-              textAlign: 'center',
-              fontFamily: 'Sarabun_500Medium',
-              marginBottom: 16,
-            }}
-          >
+          <T.ThaiBody style={{ fontSize: 13, color: '#5A9E3A', fontFamily: 'Sarabun_700Bold', textAlign: 'center', marginBottom: 12 }}>
             {conferenceTheme}
           </T.ThaiBody>
+
           <View
             style={{
-              paddingHorizontal: 16,
+              backgroundColor: '#F8FAFC',
+              paddingHorizontal: 14,
               paddingVertical: 6,
               borderRadius: 20,
-              backgroundColor: '#D1FAE5',
               borderWidth: 1,
-              borderColor: '#A7F3D0',
+              borderColor: '#E2E8F0',
             }}
           >
-            <T.Label style={{ fontSize: 12, fontWeight: '700', color: '#065F46' }}>
-              เวอร์ชัน 1.2.0 (Build 85) • v2.0.4
+            <T.Label style={{ fontSize: 11, color: '#64748B', fontFamily: 'Sarabun_700Bold' }}>
+              เวอร์ชัน 1.2.0 (Build 85)
             </T.Label>
           </View>
-        </Animated.View>
+        </View>
 
         {/* 2. System Overview Card */}
-        <Animated.View
-          entering={FadeInDown.delay(100).duration(600)}
+        <View
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 28,
+            borderRadius: 32,
             padding: 24,
             marginBottom: 20,
             borderWidth: 1,
-            borderColor: '#E2E8F0',
+            borderColor: '#F1F5F9',
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.05,
+            shadowOpacity: 0.04,
             shadowRadius: 10,
             elevation: 2,
           }}
@@ -1536,12 +1590,12 @@ const AboutTab = ({ onBack }: { onBack: () => void }) => {
                 width: 40,
                 height: 40,
                 borderRadius: 14,
-                backgroundColor: '#ECFDF5',
+                backgroundColor: '#EFF6FF',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Info size={20} color="#5A9E3A" />
+              <Info size={20} color="#3B82F6" />
             </View>
             <T.Title style={{ fontSize: 17, fontFamily: 'Sarabun_700Bold', color: '#0F172A' }}>
               เกี่ยวกับระบบ
@@ -1557,21 +1611,20 @@ const AboutTab = ({ onBack }: { onBack: () => void }) => {
           >
             ระบบสารสนเทศสำหรับการบริหารจัดการและประเมินบทความวิจัย การประชุมวิชาการระดับชาติและนานาชาติ มหาวิทยาลัยราชภัฏบุรีรัมย์ พัฒนาขึ้นเพื่ออำนวยความสะดวกแก่ผู้ทรงคุณวุฒิในการประเมินบทความวิจัยได้อย่างรวดเร็ว โปร่งใส และมีประสิทธิภาพ
           </T.ThaiBody>
-        </Animated.View>
+        </View>
 
         {/* 3. System Highlights Card */}
-        <Animated.View
-          entering={FadeInDown.delay(200).duration(600)}
+        <View
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 28,
+            borderRadius: 32,
             padding: 24,
             marginBottom: 20,
             borderWidth: 1,
-            borderColor: '#E2E8F0',
+            borderColor: '#F1F5F9',
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.05,
+            shadowOpacity: 0.04,
             shadowRadius: 10,
             elevation: 2,
           }}
@@ -1643,11 +1696,10 @@ const AboutTab = ({ onBack }: { onBack: () => void }) => {
               </View>
             </View>
           </View>
-        </Animated.View>
+        </View>
 
         {/* 4. Copyright Card */}
-        <Animated.View
-          entering={FadeInDown.delay(300).duration(600)}
+        <View
           style={{
             backgroundColor: '#F1F5F9',
             borderRadius: 24,
@@ -1681,9 +1733,9 @@ const AboutTab = ({ onBack }: { onBack: () => void }) => {
           >
             Copyright © 2026-2027 Buriram Rajabhat University. All rights reserved.
           </T.Label>
-        </Animated.View>
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { View, TouchableOpacity, Modal, TextInput, FlatList, Platform, StyleSheet } from 'react-native';
 import { ChevronDown, Search, X, Check, Plus } from 'lucide-react-native';
 import { T } from './Typography';
-import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 
 interface SearchableSelectProps {
   label: string;
@@ -44,7 +43,7 @@ export function SearchableSelect({
 
   return (
     <View className="mb-5">
-      <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider">
+      <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[12px] uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>
         {label}
       </T.Label>
 
@@ -56,7 +55,8 @@ export function SearchableSelect({
         }`}
       >
         <T.Body
-          className={`font-bold text-sm ${value ? 'text-slate-800' : 'text-slate-400'}`}
+          className={`text-sm ${value ? 'text-slate-800' : 'text-slate-400'}`}
+          style={{ fontFamily: value ? 'Sarabun_600SemiBold' : 'Sarabun_400Regular' }}
           numberOfLines={1}
         >
           {value || placeholder}
@@ -91,8 +91,7 @@ export function SearchableSelect({
             }}
           />
 
-          <Animated.View
-            entering={FadeInUp.duration(250)}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderTopLeftRadius: 36,
@@ -112,7 +111,7 @@ export function SearchableSelect({
           >
             {/* Modal Header */}
             <View className="flex-row items-center justify-between pb-3 mb-3 border-b border-slate-100 px-1">
-              <T.Headline className="text-lg font-black text-slate-800">{label}</T.Headline>
+              <T.Headline className="text-lg text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>{label}</T.Headline>
               <TouchableOpacity
                 onPress={() => {
                   setModalVisible(false);
@@ -133,7 +132,7 @@ export function SearchableSelect({
                 placeholder="ค้นหา / พิมพ์ข้อความ..."
                 placeholderTextColor="#94A3B8"
                 autoFocus={Platform.OS !== 'web'}
-                className="flex-1 text-sm font-bold text-slate-800"
+                className="flex-1 text-sm text-slate-800"
                 style={
                   {
                     fontFamily: 'Sarabun_400Regular',
@@ -168,8 +167,8 @@ export function SearchableSelect({
                       <Plus size={16} color="#16A34A" />
                     </View>
                     <View className="flex-1">
-                      <T.Label className="text-xs text-green-700 font-bold">ใช้ข้อความที่พิมพ์:</T.Label>
-                      <T.Headline className="text-sm font-bold text-green-900">"{searchQuery.trim()}"</T.Headline>
+                      <T.Label className="text-xs text-green-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>ใช้ข้อความที่พิมพ์:</T.Label>
+                      <T.Headline className="text-sm text-green-900" style={{ fontFamily: 'Sarabun_700Bold' }}>"{searchQuery.trim()}"</T.Headline>
                     </View>
                   </TouchableOpacity>
                 ) : null
@@ -185,9 +184,10 @@ export function SearchableSelect({
                     }`}
                   >
                     <T.Body
-                      className={`text-sm font-bold flex-1 pr-3 ${
-                        isSelected ? 'text-green-700' : 'text-slate-700'
+                      className={`text-sm flex-1 pr-3 ${
+                        isSelected ? 'text-green-700 font-bold' : 'text-slate-700'
                       }`}
+                      style={{ fontFamily: isSelected ? 'Sarabun_700Bold' : 'Sarabun_400Regular' }}
                     >
                       {item}
                     </T.Body>
@@ -202,12 +202,12 @@ export function SearchableSelect({
               ListEmptyComponent={
                 allowCustom && searchQuery.trim() ? null : (
                   <View className="py-12 items-center justify-center">
-                    <T.Body className="text-slate-400 text-sm">ไม่พบข้อมูลที่ค้นหา</T.Body>
+                    <T.Body className="text-slate-400 text-sm" style={{ fontFamily: 'Sarabun_400Regular' }}>ไม่พบข้อมูลที่ค้นหา</T.Body>
                   </View>
                 )
               }
             />
-          </Animated.View>
+          </View>
         </View>
       </Modal>
     </View>

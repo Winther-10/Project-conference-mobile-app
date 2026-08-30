@@ -1,12 +1,11 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { View, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Platform, Modal, TextInput } from 'react-native';
-import { Menu, Filter, CheckCircle2, Award, X, FileText, ChevronRight, Inbox, Clock, Layers, Trophy, RefreshCw, Search, ArrowDownUp, RotateCcw } from 'lucide-react-native';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { View, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Platform, Modal, TextInput, RefreshControl } from 'react-native';
+import { Menu, Filter, CheckCircle2, Award, X, FileText, ChevronRight, Inbox, Clock, Layers, Trophy, RefreshCw, Search, ArrowDownUp, RotateCcw, Calendar, Check } from 'lucide-react-native';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { T } from '../components/Typography';
 import { Colors, Radius, Space } from '../theme/tokens';
-import Animated, { FadeInDown, FadeInUp, FadeInRight } from 'react-native-reanimated';
 import { evaluatorService } from '../services/evaluatorService';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,7 +13,8 @@ export default function HistoryScreen() {
   const navigation = useNavigation<any>();
   const { session } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [activePhase, setActivePhase] = useState(1);
+  const [refreshing, setRefreshing] = useState(false);
+  const [activePhase, setActivePhase] = useState<1 | 2>(1);
   const [isEligibleP2, setIsEligibleP2] = useState(false);
   const [phase1History, setPhase1History] = useState<any[]>([]);
   const [phase2History, setPhase2History] = useState<any[]>([]);
@@ -32,25 +32,26 @@ export default function HistoryScreen() {
     try {
       if (showLoading) setLoading(true);
       
-      // Check eligibility first
-      const eligible = await evaluatorService.checkPhase2Eligibility(session.user.id);
+      // Check eligibility and fetch history in parallel
+      const [eligible, data] = await Promise.all([
+        evaluatorService.checkPhase2Eligibility(session.user.id),
+        evaluatorService.fetchEvaluationHistory(session.user.id)
+      ]);
+
       setIsEligibleP2(eligible);
 
-      // Fetch all assignments for this user
-      const data = await evaluatorService.fetchEvaluationHistory(session.user.id);
-
-      // Phase 1: Filter assignments where status is completed
+      // Phase 1: Filter assignments where status is completed or has score
       const p1 = (data || []).filter((item: any) => {
-          const isCompleted = item.status?.toLowerCase() === 'completed';
-          const hasScore = item.total_score !== null && item.total_score !== undefined;
-          return isCompleted || hasScore;
+        const isCompleted = item.status?.toLowerCase() === 'completed';
+        const hasScore = item.total_score !== null && item.total_score !== undefined;
+        return isCompleted || hasScore;
       });
       
       // Phase 2: ONLY show entries that have BOTH phase2_completed_at AND phase2_total_score
       const p2 = (data || []).filter((item: any) => {
-          const hasCompletedAt = item.phase2_completed_at != null;
-          const hasPhase2Score = item.phase2_total_score != null;
-          return hasCompletedAt && hasPhase2Score;
+        const hasCompletedAt = item.phase2_completed_at != null;
+        const hasPhase2Score = item.phase2_total_score != null;
+        return hasCompletedAt && hasPhase2Score;
       });
       
       setPhase1History(p1);
@@ -59,12 +60,14 @@ export default function HistoryScreen() {
       console.error('Failed to load history:', err);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
+  // Only load on mount and when session changes (NOT on activePhase tab change)
   useEffect(() => {
     loadHistory(true);
-  }, [session, activePhase]); // Reload when phase changes to ensure fresh look
+  }, [session?.user?.id]);
 
   useEffect(() => {
     const unsubscribeFocus = navigation.addListener('focus', () => {
@@ -73,9 +76,14 @@ export default function HistoryScreen() {
     return () => {
       unsubscribeFocus();
     };
-  }, [navigation, session, activePhase]);
+  }, [navigation, session?.user?.id]);
 
-  // Computed & Filtered list
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadHistory(false);
+  }, [session?.user?.id]);
+
+  // Fast In-Memory Computed & Filtered list (Zero lag on phase tab switch)
   const filteredData = useMemo(() => {
     let list = activePhase === 1 ? phase1History : phase2History;
 
@@ -96,7 +104,7 @@ export default function HistoryScreen() {
     if (filterDecision !== 'all') {
       list = list.filter((item: any) => {
         const d = (item.decision || (activePhase === 2 ? (item.phase2_total_score > 0 ? 'accept' : 'reject') : (item.total_score > 0 ? 'accept' : 'reject'))).toLowerCase();
-        if (filterDecision === 'revision') return d === 'revision' || d === 'revision_required';
+        if (filterDecision === 'revision') return d === 'revision' || d === 'revision_required' || d === 'minor_revision' || d === 'major_revision';
         return d === filterDecision;
       });
     }
@@ -129,8 +137,7 @@ export default function HistoryScreen() {
       {/* Filter Modal */}
       <Modal visible={showFilterModal} transparent animationType="fade" onRequestClose={() => setShowFilterModal(false)}>
         <View className="flex-1 bg-black/60 items-center justify-center px-6" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}>
-          <Animated.View
-            entering={FadeInUp.duration(300)}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -144,113 +151,92 @@ export default function HistoryScreen() {
               elevation: 20,
             }}
           >
-            {/* Header */}
+            {/* Modal Header */}
             <View className="flex-row items-center justify-between mb-5">
               <View className="flex-row items-center gap-2.5">
-                <View className="w-9 h-9 rounded-xl bg-emerald-50 items-center justify-center">
+                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
                   <Filter size={18} color="#059669" />
                 </View>
-                <T.Title className="text-lg font-bold text-slate-800">ตัวกรองประวัติการประเมิน</T.Title>
+                <T.Headline style={{ fontSize: 17, fontWeight: '700', color: '#1E293B' }}>ตัวกรองประวัติการประเมิน</T.Headline>
               </View>
-              <TouchableOpacity onPress={() => setShowFilterModal(false)} className="p-1">
-                <X size={20} color="#94A3B8" />
+              <TouchableOpacity onPress={() => setShowFilterModal(false)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                <X size={16} color="#64748B" />
               </TouchableOpacity>
             </View>
 
-            {/* Search Input */}
-            <View className="mb-5">
-              <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[11px] uppercase tracking-wider">ค้นหาบทความ</T.Label>
-              <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3">
-                <Search size={16} color="#94A3B8" style={{ marginRight: 10 }} />
+            {/* 1. Search Box */}
+            <View className="mb-4">
+              <T.Label className="text-slate-500 text-xs font-bold mb-1.5">ค้นหาบทความ / ผู้นิพนธ์</T.Label>
+              <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 gap-2">
+                <Search size={16} color="#94A3B8" />
                 <TextInput
-                  placeholder="รหัส หรือชื่อบทความ / ผู้นิพนธ์"
-                  placeholderTextColor="#CBD5E1"
+                  placeholder="พิมพ์รหัสบทความ, ชื่อบทความ หรือชื่อผู้แต่ง..."
+                  placeholderTextColor="#94A3B8"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  className="flex-1 text-slate-800 font-medium text-sm"
+                  className="flex-1 text-sm text-slate-800 p-0"
                   style={{ fontFamily: 'Sarabun_400Regular' }}
                 />
                 {searchQuery.length > 0 && (
                   <TouchableOpacity onPress={() => setSearchQuery('')}>
-                    <X size={16} color="#94A3B8" />
+                    <X size={14} color="#94A3B8" />
                   </TouchableOpacity>
                 )}
               </View>
             </View>
 
-            {/* Decision Filter */}
-            <View className="mb-5">
-              <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[11px] uppercase tracking-wider">ผลการตัดสิน</T.Label>
+            {/* 2. Decision Filter */}
+            <View className="mb-4">
+              <T.Label className="text-slate-500 text-xs font-bold mb-1.5">ผลการตัดสินใจ</T.Label>
               <View className="flex-row flex-wrap gap-2">
                 {[
                   { key: 'all', label: 'ทั้งหมด' },
-                  { key: 'accept', label: 'ผ่าน (Accept)' },
-                  { key: 'revision', label: 'ให้แก้ไข (Revision)' },
-                  { key: 'reject', label: 'ไม่ผ่าน (Reject)' },
-                ].map((item) => (
+                  { key: 'accept', label: 'ตอบรับ (Accept)' },
+                  { key: 'revision', label: 'แก้ไข (Revision)' },
+                  { key: 'reject', label: 'ปฏิเสธ (Reject)' },
+                ].map((opt) => (
                   <TouchableOpacity
-                    key={item.key}
-                    onPress={() => setFilterDecision(item.key as any)}
-                    className="px-3.5 py-2 rounded-xl border"
-                    style={{
-                      backgroundColor: filterDecision === item.key ? '#059669' : '#F8FAFC',
-                      borderColor: filterDecision === item.key ? '#059669' : '#E2E8F0',
-                    }}
+                    key={opt.key}
+                    onPress={() => setFilterDecision(opt.key as any)}
+                    className={`px-3 py-2 rounded-xl border ${filterDecision === opt.key ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-200'}`}
                   >
-                    <T.Label
-                      style={{
-                        color: filterDecision === item.key ? '#FFFFFF' : '#64748B',
-                        fontSize: 12,
-                        fontWeight: '700',
-                      }}
-                    >
-                      {item.label}
+                    <T.Label className={`text-xs font-bold ${filterDecision === opt.key ? 'text-emerald-700' : 'text-slate-600'}`}>
+                      {opt.label}
                     </T.Label>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
 
-            {/* Sort Order */}
+            {/* 3. Sorting */}
             <View className="mb-6">
-              <T.Label className="text-slate-400 font-bold mb-2 ml-1 text-[11px] uppercase tracking-wider">การเรียงลำดับ</T.Label>
-              <View className="grid grid-cols-2 gap-2 flex-row flex-wrap">
+              <T.Label className="text-slate-500 text-xs font-bold mb-1.5">เรียงลำดับตาม</T.Label>
+              <View className="flex-row flex-wrap gap-2">
                 {[
-                  { key: 'newest', label: 'ล่าสุดก่อน' },
-                  { key: 'oldest', label: 'เก่าสุดก่อน' },
-                  { key: 'score_high', label: 'คะแนน: สูง → ต่ำ' },
-                  { key: 'score_low', label: 'คะแนน: ต่ำ → สูง' },
-                ].map((item) => (
+                  { key: 'newest', label: 'วันที่ล่าสุด' },
+                  { key: 'oldest', label: 'วันที่เก่าสุด' },
+                  { key: 'score_high', label: 'คะแนนมากไปน้อย' },
+                  { key: 'score_low', label: 'คะแนนน้อยไปมาก' },
+                ].map((opt) => (
                   <TouchableOpacity
-                    key={item.key}
-                    onPress={() => setSortBy(item.key as any)}
-                    className="px-3.5 py-2 rounded-xl border"
-                    style={{
-                      backgroundColor: sortBy === item.key ? '#1E293B' : '#F8FAFC',
-                      borderColor: sortBy === item.key ? '#1E293B' : '#E2E8F0',
-                    }}
+                    key={opt.key}
+                    onPress={() => setSortBy(opt.key as any)}
+                    className={`px-3 py-2 rounded-xl border ${sortBy === opt.key ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-200'}`}
                   >
-                    <T.Label
-                      style={{
-                        color: sortBy === item.key ? '#FFFFFF' : '#64748B',
-                        fontSize: 12,
-                        fontWeight: '700',
-                      }}
-                    >
-                      {item.label}
+                    <T.Label className={`text-xs font-bold ${sortBy === opt.key ? 'text-emerald-700' : 'text-slate-600'}`}>
+                      {opt.label}
                     </T.Label>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
 
-            {/* Action Buttons */}
+            {/* Actions */}
             <View className="flex-row gap-3">
               <TouchableOpacity
                 onPress={handleResetFilters}
-                className="flex-1 py-3.5 rounded-2xl bg-slate-100 border border-slate-200 flex-row items-center justify-center gap-1.5"
+                className="flex-1 py-3.5 rounded-2xl bg-slate-100 items-center justify-center"
               >
-                <RotateCcw size={15} color="#64748B" />
                 <T.Title style={{ color: '#64748B', fontSize: 14, fontWeight: '700' }}>ล้างตัวกรอง</T.Title>
               </TouchableOpacity>
               <TouchableOpacity
@@ -260,7 +246,7 @@ export default function HistoryScreen() {
                 <T.Title style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>นำไปใช้</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
@@ -279,51 +265,66 @@ export default function HistoryScreen() {
         }}
       />
 
+      {/* Modern, Zero-Lag Phase Switcher */}
       <View className="px-6 pt-4 pb-2">
-          {/* Phase Switcher */}
-          <View className="flex-row bg-slate-100 p-1 rounded-2xl">
-            <TouchableOpacity 
-              onPress={() => setActivePhase(1)}
-              className={`flex-1 py-3 rounded-xl items-center flex-row justify-center gap-2 ${activePhase === 1 ? 'bg-white shadow-sm' : ''}`}
-            >
-              <T.Label className={`font-bold ${activePhase === 1 ? 'text-green-600' : 'text-slate-500'}`}>Phase 1</T.Label>
-              {phase1History.length > 0 && (
-                <View className="bg-slate-200 px-1.5 rounded-md">
-                    <T.Label className="text-[10px] text-slate-600">{phase1History.length}</T.Label>
-                </View>
-              )}
-            </TouchableOpacity>
-            {/* Phase 2 Tab - Only show if eligible */}
-            {isEligibleP2 && (
-              <TouchableOpacity 
-                onPress={() => setActivePhase(2)}
-                className={`flex-1 py-3 items-center rounded-2xl flex-row justify-center gap-2 ${activePhase === 2 ? 'bg-white shadow-sm border border-slate-100' : ''}`}
-              >
-                <T.Label className={`font-bold ${activePhase === 2 ? 'text-green-600' : 'text-slate-400'}`}>Phase 2</T.Label>
-                <View className={`px-2 py-0.5 rounded-full ${activePhase === 2 ? 'bg-green-50' : 'bg-slate-100'}`}>
-                  <T.Label className={`text-[10px] font-bold ${activePhase === 2 ? 'text-green-600' : 'text-slate-400'}`}>{phase2History.length}</T.Label>
-                </View>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Active Filter Indicator */}
-          {hasActiveFilters && (
-            <View className="flex-row items-center justify-between mt-3 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
-              <T.ThaiBody className="text-xs text-emerald-800 font-medium">
-                พบ {filteredData.length} รายการ (กำลังกรองข้อมูล)
-              </T.ThaiBody>
-              <TouchableOpacity onPress={handleResetFilters} className="flex-row items-center gap-1">
-                <RotateCcw size={12} color="#059669" />
-                <T.Label className="text-[11px] text-emerald-700 font-bold">ล้างค่า</T.Label>
-              </TouchableOpacity>
+        <View className="flex-row bg-slate-100 p-1.5 rounded-2xl border border-slate-200/70">
+          <TouchableOpacity 
+            onPress={() => setActivePhase(1)}
+            activeOpacity={0.7}
+            className={`flex-1 py-3 rounded-xl items-center flex-row justify-center gap-2 ${
+              activePhase === 1 ? 'bg-white shadow-xs' : ''
+            }`}
+          >
+            <FileText size={16} color={activePhase === 1 ? Colors.accent : '#94A3B8'} />
+            <T.Label className={`font-bold text-xs ${activePhase === 1 ? 'text-emerald-700' : 'text-slate-500'}`}>
+              Phase 1 (เบื้องต้น)
+            </T.Label>
+            <View className={`px-2 py-0.5 rounded-full ${activePhase === 1 ? 'bg-emerald-50' : 'bg-slate-200/80'}`}>
+              <T.Label className={`text-[10px] font-bold ${activePhase === 1 ? 'text-emerald-700' : 'text-slate-600'}`}>
+                {phase1History.length}
+              </T.Label>
             </View>
+          </TouchableOpacity>
+
+          {isEligibleP2 && (
+            <TouchableOpacity 
+              onPress={() => setActivePhase(2)}
+              activeOpacity={0.7}
+              className={`flex-1 py-3 rounded-xl items-center flex-row justify-center gap-2 ${
+                activePhase === 2 ? 'bg-white shadow-xs' : ''
+              }`}
+            >
+              <Award size={16} color={activePhase === 2 ? '#2563EB' : '#94A3B8'} />
+              <T.Label className={`font-bold text-xs ${activePhase === 2 ? 'text-blue-700' : 'text-slate-500'}`}>
+                Phase 2 (นำเสนอ)
+              </T.Label>
+              <View className={`px-2 py-0.5 rounded-full ${activePhase === 2 ? 'bg-blue-50' : 'bg-slate-200/80'}`}>
+                <T.Label className={`text-[10px] font-bold ${activePhase === 2 ? 'text-blue-700' : 'text-slate-600'}`}>
+                  {phase2History.length}
+                </T.Label>
+              </View>
+            </TouchableOpacity>
           )}
+        </View>
+
+        {/* Active Filter Indicator */}
+        {hasActiveFilters && (
+          <View className="flex-row items-center justify-between mt-3 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
+            <T.ThaiBody className="text-xs text-emerald-800 font-medium">
+              พบ {filteredData.length} รายการ (กำลังกรองข้อมูล)
+            </T.ThaiBody>
+            <TouchableOpacity onPress={handleResetFilters} className="flex-row items-center gap-1">
+              <RotateCcw size={12} color="#059669" />
+              <T.Label className="text-[11px] text-emerald-700 font-bold">ล้างค่า</T.Label>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={Colors.accent} />
+          <T.Body className="text-slate-400 mt-3 text-xs">กำลังโหลดประวัติการประเมิน...</T.Body>
         </View>
       ) : (
         <ScrollView 
@@ -331,30 +332,35 @@ export default function HistoryScreen() {
           contentContainerStyle={{ padding: 24, paddingBottom: 140 }} 
           showsVerticalScrollIndicator={false}
           style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.accent]} />
+          }
         >
           {filteredData.length === 0 ? (
-            <Animated.View entering={FadeInDown.duration(600)} className="items-center justify-center py-20 opacity-40">
-                <Inbox size={48} color={Colors.stone500} />
-                <T.Body style={{ marginTop: 16 }}>
-                  {hasActiveFilters ? 'ไม่พบข้อมูลที่ตรงกับตัวกรอง' : `ยังไม่พบประวัติการประเมิน Phase ${activePhase}`}
-                </T.Body>
-            </Animated.View>
+            <View className="items-center justify-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 p-8 mt-4">
+              <Inbox size={44} color="#94A3B8" className="mb-3 opacity-60" />
+              <T.Headline className="text-slate-700 font-bold text-sm text-center mb-1">
+                {hasActiveFilters ? 'ไม่พบข้อมูลที่ตรงกับตัวกรอง' : `ยังไม่พบประวัติการประเมินใน Phase ${activePhase}`}
+              </T.Headline>
+              <T.Body className="text-slate-400 text-xs text-center">
+                {hasActiveFilters ? 'ลองเปลี่ยนคำค้นหาหรือตัวกรอง' : 'รายการบทความที่คุณประเมินเสร็จสิ้นจะแสดงที่นี่'}
+              </T.Body>
+            </View>
           ) : (
-            <View style={{ gap: 16 }}>
+            <View className="space-y-4">
               {filteredData.map((item, index) => {
                 const isP2 = activePhase === 2;
                 const displayScore = isP2 ? (item.phase2_total_score || 0) : (item.total_score || 0);
-                const decision = item.decision || (displayScore > 0 ? 'accept' : 'reject');
+                const rawDecision = item.decision || (displayScore > 0 ? 'accept' : 'reject');
+                const decision = rawDecision.toLowerCase();
                 
-                // Try to find any available timestamp from the assignment itself
                 const rawDate = isP2 
                   ? (item.phase2_completed_at || item.updated_at || item.created_at || item.inserted_at) 
-                  : (item.updated_at || item.created_at || item.inserted_at);
+                  : (item.completed_at || item.updated_at || item.created_at || item.inserted_at);
                 
-                // Final fallback to paper date if assignment date is missing (better than current date)
                 const finalDate = rawDate || item.papers?.created_at;
 
-                const formattedDate = finalDate ? new Date(finalDate).toLocaleDateString('en-GB', {
+                const formattedDate = finalDate ? new Date(finalDate).toLocaleDateString('th-TH', {
                   day: '2-digit',
                   month: 'short',
                   year: 'numeric'
@@ -365,75 +371,83 @@ export default function HistoryScreen() {
                   minute: '2-digit'
                 }) : '';
 
+                const isReject = decision === 'reject';
+                const isRevision = decision === 'revision' || decision === 'revision_required' || decision === 'minor_revision' || decision === 'major_revision';
+
                 return (
-                  <Animated.View
+                  <View 
                     key={item.assignment_id || index}
-                    entering={FadeInDown.delay(index * 100).duration(500)}
-                    className="mb-6"
+                    className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs mb-4"
                   >
-                    <View 
-                      className="bg-white rounded-[32px] p-8 border border-slate-100 shadow-sm shadow-slate-200/50"
-                    >
-                      {/* Top Header: Code & Status */}
-                      <View className="flex-row justify-between items-start mb-6">
-                        <T.Label className="text-slate-400 font-bold uppercase tracking-widest">{item.papers?.paper_code || 'IT-000'}</T.Label>
-                        {(() => {
-                          const isReject = decision === 'reject';
-                          const isRevision = decision === 'revision' || decision === 'revision_required';
-                          return (
-                            <View className={`px-4 py-1.5 rounded-xl flex-row items-center gap-2 ${
-                              isReject ? 'bg-rose-50 border border-rose-100' : isRevision ? 'bg-amber-50 border border-amber-100' : 'bg-emerald-50 border border-emerald-100'
-                            }`}>
-                              {isReject ? (
-                                <X size={12} color="#E11D48" />
-                              ) : isRevision ? (
-                                <RefreshCw size={12} color="#D97706" />
-                              ) : (
-                                <CheckCircle2 size={12} color="#059669" />
-                              )}
-                              <T.Label className={`font-bold uppercase tracking-tight text-[11px] ${
-                                isReject ? 'text-rose-600' : isRevision ? 'text-amber-600' : 'text-emerald-600'
-                              }`}>
-                                {isReject ? 'Reject' : isRevision ? 'Revision' : 'Accept'}
-                              </T.Label>
-                            </View>
-                          );
-                        })()}
+                    {/* Top Row: Code & Score / Decision Status */}
+                    <View className="flex-row justify-between items-center mb-3 flex-wrap gap-2">
+                      <View className="flex-row items-center gap-2">
+                        <View className="px-2.5 py-0.5 bg-slate-100 rounded-full border border-slate-200">
+                          <T.Label className="text-slate-700 font-bold text-xs">
+                            {item.papers?.paper_code || 'CS-000'}
+                          </T.Label>
+                        </View>
+                        <View className="px-2 py-0.5 bg-emerald-50 rounded-full border border-emerald-200">
+                          <T.Label className="text-emerald-700 font-bold text-xs">
+                            คะแนน : {displayScore}/100
+                          </T.Label>
+                        </View>
                       </View>
 
-                      {/* Title */}
-                      <T.Headline className="text-slate-900 text-lg mb-3 leading-tight" style={{ fontFamily: 'Sarabun_700Bold' }}>
-                        {item.papers?.title_th || 'Untitled Paper'}
-                      </T.Headline>
-
-                      {/* Date & Time */}
-                      <T.Body className="text-slate-400 text-xs mb-8" style={{ fontFamily: 'Sarabun_400Regular' }}>
-                        ตรวจเมื่อ : {formattedDate} {formattedTime ? `เวลา ${formattedTime}` : ''}
-                      </T.Body>
-
-                      {/* Action Buttons */}
-                      <View className="flex-row">
-                        <TouchableOpacity
-                          activeOpacity={0.7}
-                          onPress={() => {
-                            const route = activePhase === 1 ? 'ReviewPhase1' : 'ReviewPhase2';
-                            navigation.navigate(route, {
-                              assignmentId: item.assignment_id,
-                              paperId: item.papers?.paper_code,
-                              title: item.papers?.title_th,
-                              readOnly: true,
-                              authorName: item.papers?.users ? `${item.papers.users.first_name_th || ''} ${item.papers.users.last_name_th || ''}`.trim() : undefined,
-                              authorUni: item.papers?.users?.institution || undefined,
-                            });
-                          }}
-                          className="flex-1 py-4 border-2 border-slate-900 rounded-[24px] flex-row items-center justify-center gap-2 bg-white"
-                        >
-                          <Trophy size={16} color="#D97706" />
-                          <T.Label className="text-slate-900 font-bold text-xs" style={{ fontFamily: 'Sarabun_700Bold' }}>ดูรายละเอียด</T.Label>
-                        </TouchableOpacity>
+                      {/* Decision Badge */}
+                      <View className={`px-3 py-1 rounded-xl flex-row items-center gap-1.5 ${
+                        isReject ? 'bg-rose-50 border border-rose-200' : isRevision ? 'bg-amber-50 border border-amber-200' : 'bg-emerald-50 border border-emerald-200'
+                      }`}>
+                        {isReject ? (
+                          <X size={12} color="#E11D48" />
+                        ) : isRevision ? (
+                          <RefreshCw size={12} color="#D97706" />
+                        ) : (
+                          <CheckCircle2 size={12} color="#059669" />
+                        )}
+                        <T.Label className={`font-bold text-[11px] ${
+                          isReject ? 'text-rose-700' : isRevision ? 'text-amber-700' : 'text-emerald-700'
+                        }`}>
+                          {isReject ? 'Reject' : isRevision ? 'Revision' : 'Accept'}
+                        </T.Label>
                       </View>
                     </View>
-                  </Animated.View>
+
+                    {/* Paper Title */}
+                    <T.Headline className="text-slate-800 text-base font-bold mb-2 leading-snug" numberOfLines={2}>
+                      {item.papers?.title_th || 'Untitled Paper'}
+                    </T.Headline>
+
+                    {/* Evaluated Timestamp */}
+                    <View className="flex-row items-center gap-1.5 mb-5">
+                      <Clock size={13} color="#94A3B8" />
+                      <T.Body className="text-slate-400 text-xs">
+                        ตรวจเมื่อ {formattedDate} {formattedTime ? `เวลา ${formattedTime} น.` : ''}
+                      </T.Body>
+                    </View>
+
+                    {/* Action Button */}
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        const routeName = activePhase === 1 ? 'ReviewPhase1' : 'ReviewPhase2';
+                        navigation.navigate(routeName, {
+                          assignmentId: item.assignment_id,
+                          paperId: item.papers?.paper_code,
+                          title: item.papers?.title_th,
+                          pdfUrl: item.papers?.pdf_url || item.papers?.file_url,
+                          docxUrl: item.papers?.docx_url,
+                          readOnly: true,
+                          authorName: item.papers?.users ? `${item.papers.users.first_name_th || ''} ${item.papers.users.last_name_th || ''}`.trim() : undefined,
+                          authorUni: item.papers?.users?.institution || undefined,
+                        });
+                      }}
+                      className="w-full py-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-2xl flex-row items-center justify-center gap-2"
+                    >
+                      <T.Label className="text-slate-700 font-bold text-xs">ดูรายละเอียดและผลการประเมิน</T.Label>
+                      <ChevronRight size={14} color="#64748B" />
+                    </TouchableOpacity>
+                  </View>
                 );
               })}
             </View>

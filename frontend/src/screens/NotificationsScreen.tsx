@@ -3,7 +3,6 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Platform, 
 import { ChevronLeft, Zap, RefreshCw, Bell, CheckCircle2, Clock, MailOpen, Trash2, AlertTriangle } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { AppHeader } from '../components/AppHeader';
 import { T } from '../components/Typography';
 import { useNotifications } from '../hooks/useNotifications';
@@ -97,8 +96,8 @@ export default function NotificationsScreen() {
           }}
         />
         {/* Skeleton Tabs */}
-        <View style={{ paddingHorizontal: 24, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center' }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingRight: 12 }} style={{ flex: 1 }}>
+        <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center' }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingRight: 12 }} style={{ flex: 1 }}>
             <TabPill label="ทั้งหมด (All)" active={activeTab === 'all'} onPress={() => { }} />
             <TabPill label="ยังไม่อ่าน" active={activeTab === 'unread'} onPress={() => { }} />
             <TabPill label="งานด่วน" active={activeTab === 'urgent'} onPress={() => { }} />
@@ -106,7 +105,7 @@ export default function NotificationsScreen() {
         </View>
         {/* Skeleton Cards */}
         <View style={{ flex: 1 }}>
-          <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={isWeb} style={{ flex: 1 }}>
+          <ScrollView className="flex-1 px-6 pt-2" showsVerticalScrollIndicator={isWeb} style={{ flex: 1 }}>
             {[1, 2, 3, 4].map((i) => (
               <View key={i} className="bg-white rounded-[24px] mb-4 p-5 flex-row gap-4 border border-slate-100 opacity-60">
                 <View className="w-12 h-12 bg-slate-100 rounded-2xl" />
@@ -142,11 +141,11 @@ export default function NotificationsScreen() {
       />
 
       {/* Tabs / Filters */}
-      <View style={{ paddingHorizontal: 24, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingRight: 12 }}
+          contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingRight: 12 }}
           style={{ flex: 1 }}
         >
           <TabPill
@@ -181,7 +180,7 @@ export default function NotificationsScreen() {
       <View style={{ flex: 1 }}>
         <ScrollView
           className="flex-1 px-6"
-          contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}
+          contentContainerStyle={{ paddingTop: 16, paddingBottom: 140 }}
           showsVerticalScrollIndicator={isWeb}
           refreshControl={
             <RefreshControl
@@ -224,7 +223,7 @@ export default function NotificationsScreen() {
         onRequestClose={() => setConfirmModal(prev => ({ ...prev, visible: false }))}
       >
         <View className="flex-1 justify-center items-center bg-slate-900/50 px-6">
-          <Animated.View entering={FadeInDown.duration(300)}>
+          <View>
             <View
               style={{
                 backgroundColor: 'white',
@@ -251,49 +250,90 @@ export default function NotificationsScreen() {
                 })
               }}
             >
-              {/* Warning Icon Container */}
-              <View className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 items-center justify-center mb-5">
-                <Trash2 size={28} color="#EF4444" strokeWidth={2} />
+              <View
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: '#FEE2E2',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginBottom: 16
+                }}
+              >
+                <Trash2 size={26} color="#EF4444" />
               </View>
 
-              {/* Texts */}
-              <T.Title className="text-[18px] text-slate-800 font-bold mb-2 text-center">
-                {confirmModal.type === 'all' ? 'ยืนยันการลบทั้งหมด' : 'ยืนยันการลบ'}
+              <T.Title
+                style={{
+                  fontSize: 18,
+                  fontFamily: 'Sarabun_700Bold',
+                  color: '#1E293B',
+                  textAlign: 'center',
+                  marginBottom: 8
+                }}
+              >
+                {confirmModal.type === 'all' ? 'ล้างการแจ้งเตือนทั้งหมด?' : 'ลบการแจ้งเตือนนี้?'}
               </T.Title>
-              <T.Body className="text-[13px] text-slate-500 text-center mb-6 leading-relaxed">
+
+              <T.Body
+                style={{
+                  fontSize: 14,
+                  fontFamily: 'Sarabun_400Regular',
+                  color: '#64748B',
+                  textAlign: 'center',
+                  lineHeight: 22,
+                  marginBottom: 24
+                }}
+              >
                 {confirmModal.type === 'all'
-                  ? 'คุณต้องการลบการแจ้งเตือนทั้งหมดใช่หรือไม่?\nการดำเนินการนี้ไม่สามารถกู้คืนได้'
-                  : 'คุณต้องการลบการแจ้งเตือนนี้ใช่หรือไม่?\nการดำเนินการนี้ไม่สามารถกู้คืนได้'}
+                  ? 'คุณต้องการลบข้อความแจ้งเตือนทั้งหมดใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้'
+                  : 'คุณแน่ใจหรือไม่ว่าต้องการลบรายการแจ้งเตือนนี้ออก?'}
               </T.Body>
 
-              {/* Actions */}
-              <View className="w-full flex-row gap-3">
+              <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
                 <TouchableOpacity
                   onPress={() => setConfirmModal(prev => ({ ...prev, visible: false }))}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 13,
+                    borderRadius: 16,
+                    backgroundColor: '#F1F5F9',
+                    alignItems: 'center'
+                  }}
                   activeOpacity={0.7}
-                  className="flex-1 py-3.5 rounded-2xl bg-slate-50 border border-slate-100 items-center justify-center"
                 >
-                  <T.Label className="text-[14px] text-slate-600 font-bold">ยกเลิก</T.Label>
+                  <T.Label style={{ color: '#64748B', fontFamily: 'Sarabun_700Bold', fontSize: 14 }}>
+                    ยกเลิก
+                  </T.Label>
                 </TouchableOpacity>
+
                 <TouchableOpacity
-                  onPress={() => {
+                  onPress={async () => {
+                    const { type, notifId } = confirmModal;
                     setConfirmModal(prev => ({ ...prev, visible: false }));
-                    if (confirmModal.type === 'all') {
-                      deleteAllNotifications();
-                    } else if (confirmModal.notifId) {
-                      deleteNotification(confirmModal.notifId);
+                    if (type === 'all') {
+                      await deleteAllNotifications();
+                    } else if (notifId) {
+                      await deleteNotification(notifId);
                     }
                   }}
-                  activeOpacity={0.8}
-                  className="flex-1 py-3.5 rounded-2xl bg-rose-500 items-center justify-center shadow-sm shadow-rose-200"
+                  style={{
+                    flex: 1,
+                    paddingVertical: 13,
+                    borderRadius: 16,
+                    backgroundColor: '#EF4444',
+                    alignItems: 'center'
+                  }}
+                  activeOpacity={0.7}
                 >
-                  <T.Label className="text-[14px] text-white font-bold">
-                    {confirmModal.type === 'all' ? 'ลบทั้งหมด' : 'ยืนยันลบ'}
+                  <T.Label style={{ color: '#FFFFFF', fontFamily: 'Sarabun_700Bold', fontSize: 14 }}>
+                    ลบข้อมูล
                   </T.Label>
                 </TouchableOpacity>
               </View>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
     </SafeAreaView>
@@ -342,6 +382,7 @@ function TabPill({ label, active, onPress, dot, color }: any) {
           fontWeight: active ? '700' : '600',
           color: active ? '#FFFFFF' : '#475569',
           textAlign: 'center',
+          fontFamily: active ? 'Sarabun_700Bold' : 'Sarabun_600SemiBold',
         }}
       >
         {label}
@@ -440,7 +481,7 @@ function NotificationCard({ notif, index, onPress, onDelete }: { notif: Notifica
       {/* Colored Left Border */}
       <View style={{ width: 8, backgroundColor: activeBorderColor }} />
 
-      <View className="flex-1 p-5 flex-row gap-4 relative">
+      <View className="flex-1 p-5 flex-row gap-3.5 relative">
         {/* Unread Indicator Dot */}
         {!notif.is_read && (
           <View className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-white shadow-sm" />
@@ -448,35 +489,36 @@ function NotificationCard({ notif, index, onPress, onDelete }: { notif: Notifica
 
         {/* Icon Box */}
         <View
-          className="w-12 h-12 rounded-2xl items-center justify-center"
+          className="w-11 h-11 rounded-2xl items-center justify-center shrink-0"
           style={{ backgroundColor: activeBg }}
         >
           <Icon size={20} color={activeIconColor} strokeWidth={2.5} />
         </View>
 
         {/* Content */}
-        <View className="flex-1 pr-10">
-          <T.Title className={`text-[15px] leading-tight mb-1 ${notif.is_read ? 'text-slate-500 font-medium' : 'text-slate-800 font-bold'}`}>
+        <View className="flex-1 min-w-0 pr-8">
+          <T.Title className={`text-[14px] leading-snug mb-1 ${notif.is_read ? 'text-slate-500 font-medium' : 'text-slate-800 font-bold'}`} style={{ fontFamily: 'Sarabun_700Bold' }}>
             {notif.title}
           </T.Title>
 
           {/* ชื่อบทความ (แสดงเฉพาะเมื่อมีข้อมูล) */}
           {notif.paper_title ? (
             <T.Body
-              className={`text-[13px] font-semibold mb-1 ${notif.is_read ? 'text-slate-400' : 'text-slate-600'}`}
+              className={`text-[12px] font-semibold mb-1 ${notif.is_read ? 'text-slate-400' : 'text-slate-600'}`}
               numberOfLines={2}
+              style={{ fontFamily: 'Sarabun_600SemiBold' }}
             >
             {notif.paper_title}
             </T.Body>
           ) : null}
 
-          <T.Body className="text-[12px] text-slate-500 leading-relaxed mb-3" numberOfLines={2}>
+          <T.Body className="text-[12px] text-slate-500 leading-relaxed mb-3" numberOfLines={2} style={{ fontFamily: 'Sarabun_400Regular' }}>
             {notif.message}
           </T.Body>
 
           <View className="flex-row items-center gap-1.5">
             <Clock size={11} color="#94A3B8" />
-            <T.Label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+            <T.Label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>
               {formatRelativeTime(notif.created_at)}
             </T.Label>
           </View>
@@ -491,30 +533,16 @@ function NotificationCard({ notif, index, onPress, onDelete }: { notif: Notifica
       className="absolute right-4 bottom-4 p-2 rounded-full bg-slate-50 border border-slate-100"
       activeOpacity={0.7}
     >
-      <Trash2 size={16} color="#EF4444" />
+      <Trash2 size={15} color="#EF4444" />
     </TouchableOpacity>
   );
 
-  if (isWeb) {
-    return (
-      <View className="bg-white rounded-[24px] overflow-hidden mb-4 border border-slate-50 shadow-sm shadow-slate-200 relative">
-        <TouchableOpacity onPress={onPress} activeOpacity={0.9}>
-          {cardContent}
-        </TouchableOpacity>
-        {deleteButton}
-      </View>
-    );
-  }
-
   return (
-    <Animated.View
-      entering={FadeInDown.delay(index * 50).duration(400)}
-      className="bg-white rounded-[24px] overflow-hidden mb-4 border border-slate-50 shadow-sm shadow-slate-200 relative"
-    >
+    <View className="bg-white rounded-[24px] overflow-hidden mb-4 border border-slate-50 shadow-sm shadow-slate-200 relative">
       <TouchableOpacity onPress={onPress} activeOpacity={0.9}>
         {cardContent}
       </TouchableOpacity>
       {deleteButton}
-    </Animated.View>
+    </View>
   );
 }

@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, ActionSheetIOS, Platform, Alert, Modal, useWindowDimensions } from 'react-native';
-import { ChevronLeft, Calendar, Edit, BookOpen, AlertCircle, ChevronRight, CheckCircle2, ShieldCheck } from 'lucide-react-native';
+import { ChevronLeft, Calendar, Edit, BookOpen, AlertCircle, ChevronRight, CheckCircle2, ShieldCheck, Clock } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Pressable } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { evaluatorService } from '../services/evaluatorService';
 import { AppHeader } from '../components/AppHeader';
@@ -50,7 +48,16 @@ export default function Phase1AssignmentsScreen() {
     try {
       if (!session?.user) return;
       const data = await evaluatorService.fetchPhase1Assignments(session.user.id);
-      setAssignments(data || []);
+      const sorted = (data || []).slice().sort((a: any, b: any) => {
+        const aDone = a.status === 'completed';
+        const bDone = b.status === 'completed';
+        if (!aDone && bDone) return -1;
+        if (aDone && !bDone) return 1;
+        const dateA = a.deadline ? new Date(a.deadline).getTime() : Infinity;
+        const dateB = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+        return dateA - dateB;
+      });
+      setAssignments(sorted);
       setFetchError(null);
     } catch (error: any) {
       console.error('Error fetching Phase 1 assignments', error);
@@ -84,11 +91,10 @@ export default function Phase1AssignmentsScreen() {
       {/* 💡 ถอด overflow: 'hidden' เปลี่ยนเป็น flex: 1 */}
       <View style={{ flex: 1 }}>
         <ScrollView
-          className="flex-1 bg-white"
-          contentContainerStyle={{ padding: 24, paddingBottom: 120 }}
+          className="flex-1"
+          contentContainerStyle={{ padding: 24, paddingBottom: 140 }}
           showsVerticalScrollIndicator={isWeb}
-          // 💡 ถอด overflowY: 'auto' เปลี่ยนเป็น style={ {flex: 1} }
-          style={{ flex: 1 }}
+          style={{ flex: 1, backgroundColor: '#F8FAFC' }}
         >
           <View className="mb-10 items-center">
             <T.Headline className="text-2xl tracking-tight mb-2 text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>งานที่ได้รับมอบหมาย</T.Headline>
@@ -122,7 +128,7 @@ export default function Phase1AssignmentsScreen() {
                   <TouchableOpacity
                     onPress={() => {
                       const isDone = item.status === 'completed';
-                      navigation.push('ReviewPhase1', {
+                      navigation.navigate('ReviewPhase1', {
                         assignmentId: item.assignment_id,
                         paperId: item.papers?.paper_code,
                         title: item.papers?.title_th,
@@ -137,54 +143,88 @@ export default function Phase1AssignmentsScreen() {
                     activeOpacity={0.95}
                   >
                     <View
-                      className="bg-white rounded-[40px] border border-slate-100 shadow-2xl shadow-slate-200/50 relative overflow-hidden"
+                      className="bg-white rounded-[32px] border border-slate-100 shadow-sm shadow-slate-200/50 relative overflow-hidden"
                     >
-                      <View className="absolute -right-20 -top-20 w-40 h-40 bg-green-50/50 rounded-full blur-3xl" />
-                      <View className="p-8">
-                        <View className="flex-row justify-between items-center mb-6">
-                          <View className="flex-row items-center gap-2">
-                            <View className="px-4 py-1.5 bg-slate-50 border border-slate-100 rounded-full">
-                              <Text className="text-[10px] text-slate-600 font-bold uppercase tracking-widest" style={{ fontFamily: 'Sarabun_700Bold' }}>{item.papers?.paper_code || 'Unknown'}</Text>
+                      <View className="p-6">
+                        {/* Header Badges */}
+                        <View className="flex-row justify-between items-center mb-4 flex-wrap gap-2">
+                          <View className="flex-row items-center gap-2 flex-wrap flex-1 min-w-0">
+                            <View className="px-3 py-1 bg-slate-100 border border-slate-200/80 rounded-full shrink-0">
+                              <T.Label className="text-[11px] text-slate-700 font-bold uppercase" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                                {item.papers?.paper_code || 'Unknown'}
+                              </T.Label>
                             </View>
-                            <View className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-full flex-row items-center gap-1">
+                            <View className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-full flex-row items-center gap-1 shrink-0">
                               <ShieldCheck size={11} color="#059669" />
-                              <Text className="text-[9px] text-emerald-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>Double-Blind</Text>
+                              <T.Label className="text-[10px] text-emerald-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                                Double-Blind
+                              </T.Label>
                             </View>
                           </View>
-                          <View className={`px-4 py-1.5 rounded-full border ${item.status === 'completed' ? 'bg-emerald-50 border-emerald-100' : 'bg-amber-50 border-amber-100'}`}>
-                            <Text className={`text-[9px] font-bold tracking-widest uppercase ${item.status === 'completed' ? 'text-emerald-600' : 'text-amber-600'}`} style={{ fontFamily: 'Sarabun_700Bold' }}>{item.status}</Text>
+                          
+                          {/* Status Badge */}
+                          <View className={`px-3 py-1 rounded-full flex-row items-center gap-1 shrink-0 ${
+                            item.status === 'completed' ? 'bg-emerald-500' : 'bg-amber-100 border border-amber-200'
+                          }`}>
+                            {item.status === 'completed' ? (
+                              <>
+                                <CheckCircle2 size={11} color="white" />
+                                <T.Label className="text-white text-[10px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                                  ประเมินแล้ว
+                                </T.Label>
+                              </>
+                            ) : (
+                              <>
+                                <Clock size={11} color="#B45309" />
+                                <T.Label className="text-amber-800 text-[10px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                                  รอประเมิน
+                                </T.Label>
+                              </>
+                            )}
                           </View>
                         </View>
-                        <T.Headline className="text-xl tracking-tight leading-tight mb-6 text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>
+
+                        <T.Headline className="text-lg tracking-tight leading-snug mb-4 text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>
                           {item.papers?.title_th || 'ไม่ระบุชื่อบทความ'}
                         </T.Headline>
-                        <View className="flex-row items-center gap-6 mb-8">
-                          <View className="flex-row items-center gap-2">
-                            <View className="w-6 h-6 rounded-lg bg-slate-50 items-center justify-center">
+
+                        <View className="flex-row items-center gap-5 mb-6 flex-wrap">
+                          <View className="flex-row items-center gap-1.5">
+                            <View className="w-6 h-6 rounded-lg bg-slate-50 items-center justify-center border border-slate-100">
                               <Calendar size={12} color="#94A3B8" />
                             </View>
-                            <Text className="text-[10px] text-slate-400 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>{formatDate(item.deadline)}</Text>
+                            <T.Label className="text-[11px] text-slate-500 font-semibold" style={{ fontFamily: 'Sarabun_600SemiBold' }}>
+                              {formatDate(item.deadline)}
+                            </T.Label>
                           </View>
-                          <View className="flex-row items-center gap-2">
-                            <View className="w-6 h-6 rounded-lg bg-slate-50 items-center justify-center">
+                          <View className="flex-row items-center gap-1.5 flex-1 min-w-0 max-w-[220px]">
+                            <View className="w-6 h-6 rounded-lg bg-slate-50 items-center justify-center border border-slate-100 shrink-0">
                               <BookOpen size={12} color="#94A3B8" />
                             </View>
-                            <Text className="text-[10px] text-slate-400 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>{item.papers?.track || 'General'}</Text>
+                            <T.Label className="text-[11px] text-slate-500 font-semibold flex-1 min-w-0" numberOfLines={1} style={{ fontFamily: 'Sarabun_600SemiBold' }}>
+                              {item.papers?.track || 'General'}
+                            </T.Label>
                           </View>
                         </View>
+
                         <View
-                          className={`w-full py-5 rounded-[24px] flex-row justify-center items-center gap-3 ${item.status === 'completed' ? 'bg-emerald-50 border border-emerald-100' : 'shadow-lg shadow-green-200'}`}
-                          style={item.status === 'completed' ? {} : { backgroundColor: Colors.accent }}
+                          className={`w-full py-4 rounded-[20px] flex-row justify-center items-center gap-2.5 ${
+                            item.status === 'completed' ? 'bg-emerald-50 border border-emerald-200' : 'bg-[#5A9E3A] shadow-md shadow-green-200'
+                          }`}
                         >
                           {item.status === 'completed' ? (
                             <>
                               <BookOpen size={16} color="#059669" />
-                              <T.Label className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest" style={{ fontFamily: 'Sarabun_700Bold' }}>ดูรายละเอียด</T.Label>
+                              <T.Label className="text-xs font-bold text-emerald-700 uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                                ดูรายละเอียดผลการประเมิน
+                              </T.Label>
                             </>
                           ) : (
                             <>
                               <Edit size={16} color="white" />
-                              <T.Label className="text-[11px] font-bold text-white uppercase tracking-widest" style={{ fontFamily: 'Sarabun_700Bold' }}>ประเมินบทความนี้</T.Label>
+                              <T.Label className="text-xs font-bold text-white uppercase tracking-wider" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                                เข้าสู่การประเมินบทความ
+                              </T.Label>
                             </>
                           )}
                         </View>
@@ -193,24 +233,10 @@ export default function Phase1AssignmentsScreen() {
                   </TouchableOpacity>
                 );
 
-                // 💡 ถ้ารันบนเว็บ ให้เรนเดอร์เป็น View ธรรมดา
-                if (isWeb) {
-                  return (
-                    <View key={item.assignment_id} className="mb-8">
-                      {AssignmentCard}
-                    </View>
-                  );
-                }
-
-                // 💡 ถ้าเป็นมือถือ ให้เล่นแอนิเมชันตอนเปิดหน้าจอได้ตามปกติ
                 return (
-                  <Animated.View
-                    key={item.assignment_id}
-                    entering={FadeInDown.delay(200 + index * 100).duration(600)}
-                    className="mb-8"
-                  >
+                  <View key={item.assignment_id} className="mb-6">
                     {AssignmentCard}
-                  </Animated.View>
+                  </View>
                 );
               })}
             </View>

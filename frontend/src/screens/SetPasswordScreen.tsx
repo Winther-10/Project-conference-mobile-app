@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Key, Eye, EyeOff, ArrowLeft, ShieldCheck, CheckCircle2, Lock } from 'lucide-react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
 import { supabase } from '../lib/supabase';
 import { T } from '../components/Typography';
 import { Colors } from '../theme/tokens';
@@ -81,8 +80,7 @@ export default function SetPasswordScreen({ navigation }: any) {
       {/* Success Modal */}
       <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => { setShowSuccessModal(false); navigation.replace('Login'); }}>
         <View className="flex-1 bg-black/60 items-center justify-center px-6" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
-          <Animated.View
-            entering={FadeInUp.duration(300)}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -142,7 +140,7 @@ export default function SetPasswordScreen({ navigation }: any) {
             >
               <T.Title style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>ไปหน้าเข้าสู่ระบบ</T.Title>
             </TouchableOpacity>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
@@ -157,13 +155,13 @@ export default function SetPasswordScreen({ navigation }: any) {
             {/* Logo */}
             <View className="items-center mb-6">
               <View
-                className="w-16 h-16 bg-white items-center justify-center shadow-sm"
-                style={{ borderRadius: 20, borderWidth: 1, borderColor: Colors.stone100 }}
+                className="w-24 h-24 bg-white items-center justify-center shadow-md shadow-slate-200/60"
+                style={{ borderRadius: 28, borderWidth: 1.5, borderColor: '#E2E8F0', padding: 8 }}
               >
                 <Image
                   source={require('../../assets/bru-web-logo-en.png')}
                   resizeMode="contain"
-                  style={{ width: 46, height: 46 }}
+                  style={{ width: 68, height: 68 }}
                 />
               </View>
             </View>

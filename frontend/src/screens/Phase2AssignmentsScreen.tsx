@@ -6,11 +6,10 @@ import {
 import { 
   ChevronLeft, ShieldCheck, Trophy, ChevronRight, Clock, 
   CheckCircle2, Edit3, AlertCircle, MapPin, Filter, ChevronDown, 
-  Sparkles, Award, FileText, ArrowRight
+  Award, FileText, ArrowRight
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../contexts/AuthContext';
 import { evaluatorService } from '../services/evaluatorService';
@@ -55,7 +54,14 @@ export default function Phase2AssignmentsScreen() {
     try {
       if (!session?.user) return;
       const data = await evaluatorService.fetchPhase2Assignments(session.user.id);
-      setAssignments(data || []);
+      const sorted = (data || []).slice().sort((a: any, b: any) => {
+        if (a.isPending && !b.isPending) return -1;
+        if (!a.isPending && b.isPending) return 1;
+        const timeA = a.papers?.schedules?.[0]?.start_time ? new Date(a.papers.schedules[0].start_time).getTime() : Infinity;
+        const timeB = b.papers?.schedules?.[0]?.start_time ? new Date(b.papers.schedules[0].start_time).getTime() : Infinity;
+        return timeA - timeB;
+      });
+      setAssignments(sorted);
       setFetchError(null);
     } catch (error: any) {
       console.error('Error fetching Phase 2 assignments', error);
@@ -110,9 +116,9 @@ export default function Phase2AssignmentsScreen() {
     >
       {/* Rankings Modal */}
       <Modal visible={showRankings} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowRankings(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAF8' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
           {/* Modal Header */}
-          <View className="px-5 py-4 bg-white border-b border-emerald-100/60 flex-row items-center justify-between">
+          <View className="px-5 py-4 bg-white border-b border-slate-100 flex-row items-center justify-between">
             <TouchableOpacity 
               onPress={() => setShowRankings(false)} 
               className="w-10 h-10 rounded-2xl bg-slate-100 items-center justify-center"
@@ -120,16 +126,20 @@ export default function Phase2AssignmentsScreen() {
             >
               <ChevronLeft size={20} color="#475569" />
             </TouchableOpacity>
-            <View className="items-center">
-              <T.Headline className="text-slate-800 text-base font-bold">สรุปอันดับคะแนน</T.Headline>
-              <T.Label className="text-emerald-600 text-[11px] tracking-wider uppercase">Live Pitching Leaderboard</T.Label>
+            <View className="items-center flex-1 px-3">
+              <T.Headline className="text-slate-800 text-base font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                สรุปอันดับคะแนน
+              </T.Headline>
+              <T.Label className="text-emerald-600 text-[11px] tracking-wider uppercase" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                Live Pitching Leaderboard
+              </T.Label>
             </View>
             <View className="w-10" />
           </View>
 
           <ScrollView 
             style={{ flex: 1 }} 
-            contentContainerStyle={{ padding: 20, paddingBottom: 48 }} 
+            contentContainerStyle={{ padding: 24, paddingBottom: 60 }} 
             showsVerticalScrollIndicator={false}
           >
             {/* Modal Banner */}
@@ -137,13 +147,15 @@ export default function Phase2AssignmentsScreen() {
               colors={['#10B981', '#059669', '#047857']} 
               start={{ x: 0, y: 0 }} 
               end={{ x: 1, y: 1 }}
-              className="rounded-3xl p-6 items-center mb-6 shadow-xl shadow-emerald-200"
+              className="rounded-[32px] p-6 items-center mb-6 shadow-xl shadow-emerald-200"
             >
-              <View className="w-16 h-16 bg-white/20 rounded-full items-center justify-center mb-3 backdrop-blur-md">
-                <Trophy size={32} color="#FEF08A" />
+              <View className="w-14 h-14 bg-white/20 rounded-full items-center justify-center mb-3 backdrop-blur-md">
+                <Trophy size={28} color="#FEF08A" />
               </View>
-              <T.Display color="white" className="text-2xl font-bold mb-1">Leaderboard</T.Display>
-              <T.Label color="white" className="text-center opacity-90 leading-5 text-xs">
+              <T.Display color="white" className="text-2xl font-bold mb-1" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                Leaderboard
+              </T.Display>
+              <T.Label color="white" className="text-center opacity-90 leading-5 text-xs" style={{ fontFamily: 'Sarabun_400Regular' }}>
                 อันดับคะแนนบทความที่คุณประเมินในรอบนำเสนอ
               </T.Label>
             </LinearGradient>
@@ -151,10 +163,14 @@ export default function Phase2AssignmentsScreen() {
             {/* List */}
             <View className="space-y-3">
               {completedAssignments.length === 0 ? (
-                <View className="py-16 items-center justify-center bg-white rounded-3xl border border-dashed border-emerald-200 p-6">
+                <View className="py-14 items-center justify-center bg-white rounded-[32px] border border-dashed border-emerald-200 p-6">
                   <AlertCircle size={36} color="#A7F3D0" className="mb-3" />
-                  <T.ThaiHeadline className="text-slate-500 font-medium">ยังไม่มีผลการประเมินที่เสร็จสมบูรณ์</T.ThaiHeadline>
-                  <T.ThaiBody className="text-slate-400 text-xs mt-1 text-center">เริ่มประเมินบทความเพื่อดูการจัดอันดับ</T.ThaiBody>
+                  <T.ThaiHeadline className="text-slate-500 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                    ยังไม่มีผลการประเมินที่เสร็จสมบูรณ์
+                  </T.ThaiHeadline>
+                  <T.ThaiBody className="text-slate-400 text-xs mt-1 text-center" style={{ fontFamily: 'Sarabun_400Regular' }}>
+                    เริ่มประเมินบทความเพื่อดูการจัดอันดับ
+                  </T.ThaiBody>
                 </View>
               ) : (
                 completedAssignments.map((item, index) => {
@@ -165,32 +181,35 @@ export default function Phase2AssignmentsScreen() {
                   return (
                     <View 
                       key={item.assignment_id} 
-                      className="bg-white p-4 rounded-2xl border border-slate-100 flex-row items-center gap-3.5 shadow-sm"
+                      className="bg-white p-4 rounded-2xl border border-slate-100 flex-row items-center gap-3 shadow-sm"
                     >
                       <View 
-                        style={{ backgroundColor: rankBg, width: 38, height: 38, borderRadius: 19 }}
-                        className="items-center justify-center"
+                        style={{ backgroundColor: rankBg, width: 36, height: 36, borderRadius: 18 }}
+                        className="items-center justify-center shrink-0"
                       >
-                        <T.Display style={{ color: rankTextColor, fontSize: 15, fontFamily: 'Sarabun_700Bold' }}>
+                        <T.Display style={{ color: rankTextColor, fontSize: 14, fontFamily: 'Sarabun_700Bold' }}>
                           {index + 1}
                         </T.Display>
                       </View>
-                      <View className="flex-1">
+                      <View className="flex-1 min-w-0 pr-1">
                         <T.ThaiHeadline 
-                          className="text-slate-800 text-[14px] leading-snug font-bold" 
-                          numberOfLines={1}
+                          className="text-slate-800 text-[13px] leading-snug font-bold" 
+                          numberOfLines={2}
+                          style={{ fontFamily: 'Sarabun_700Bold' }}
                         >
                           {item.papers?.title_th || 'Untitled Paper'}
                         </T.ThaiHeadline>
-                        <T.Label className="text-[11px] text-slate-400 mt-0.5">
+                        <T.Label className="text-[10px] text-slate-400 mt-0.5" style={{ fontFamily: 'Sarabun_600SemiBold' }}>
                           {item.papers?.paper_code}
                         </T.Label>
                       </View>
-                      <View className="items-end bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100">
-                        <T.Display className="text-lg text-emerald-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                      <View className="items-end bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-100 shrink-0">
+                        <T.Display className="text-base text-emerald-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
                           {item.phase2_total_score || 0}
                         </T.Display>
-                        <T.Label className="text-[9px] text-emerald-600 font-semibold -mt-1">คะแนน</T.Label>
+                        <T.Label className="text-[8px] text-emerald-600 font-semibold -mt-1" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                          คะแนน
+                        </T.Label>
                       </View>
                     </View>
                   );
@@ -198,13 +217,13 @@ export default function Phase2AssignmentsScreen() {
               )}
 
               {pendingAssignments.length > 0 && (
-                <View className="mt-4 p-5 bg-emerald-50/60 rounded-2xl border border-dashed border-emerald-200 flex-row items-center gap-3.5">
-                  <Clock size={22} color="#059669" />
-                  <View className="flex-1">
-                    <T.ThaiHeadline className="text-emerald-900 text-xs font-bold">
+                <View className="mt-4 p-4 bg-emerald-50/60 rounded-2xl border border-dashed border-emerald-200 flex-row items-center gap-3">
+                  <Clock size={20} color="#059669" className="shrink-0" />
+                  <View className="flex-1 min-w-0">
+                    <T.ThaiHeadline className="text-emerald-900 text-xs font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
                       รอการประเมินอีก {pendingAssignments.length} บทความ
                     </T.ThaiHeadline>
-                    <T.ThaiBody className="text-emerald-700/80 text-[11px] leading-tight">
+                    <T.ThaiBody className="text-emerald-700/80 text-[11px] leading-tight" style={{ fontFamily: 'Sarabun_400Regular' }}>
                       อันดับจะถูกคำนวณใหม่เมื่อส่งผลประเมิน
                     </T.ThaiBody>
                   </View>
@@ -225,94 +244,104 @@ export default function Phase2AssignmentsScreen() {
         }}
       />
 
-      <View className="flex-1">
+      <View style={{ flex: 1 }}>
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 130 }}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 18, paddingBottom: 140 }}
           style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
         >
           {/* 1. Reviewer Badge Strip */}
-          <View className="flex-row items-center justify-between" style={{ marginBottom: 16 }}>
-            <View className="flex-row items-center gap-1.5 bg-emerald-100/80 border border-emerald-200 px-3.5 py-1.5 rounded-full">
+          <View className="flex-row items-center justify-between flex-wrap gap-2" style={{ marginBottom: 16 }}>
+            <View className="flex-row items-center gap-1.5 bg-emerald-100/80 border border-emerald-200 px-3 py-1.5 rounded-full shrink-0">
               <ShieldCheck size={13} color="#059669" />
-              <T.Label className="text-emerald-800 text-[11px] font-bold tracking-wide uppercase">
+              <T.Label className="text-emerald-800 text-[10px] font-bold tracking-wide uppercase" style={{ fontFamily: 'Sarabun_700Bold' }}>
                 Phase 2 · Live Pitching
               </T.Label>
             </View>
-            <View className="flex-row items-center gap-1.5 bg-white border border-slate-200/80 px-3.5 py-1.5 rounded-full shadow-xs">
-              <Sparkles size={12} color="#10B981" />
-              <T.Label className="text-slate-600 text-[11px] font-bold">
+            <View className="flex-row items-center gap-1.5 bg-white border border-slate-200/80 px-3 py-1.5 rounded-full shadow-xs shrink-0">
+              <CheckCircle2 size={12} color="#10B981" />
+              <T.Label className="text-slate-600 text-[10px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
                 {completedAssignments.length}/{assignments.length} เสร็จสิ้น
               </T.Label>
             </View>
           </View>
 
           {/* 2. Hero Card: Soft Light Green Gradient */}
-          <Animated.View entering={FadeInDown.duration(600)} style={{ marginBottom: 22 }}>
+          <View style={{ marginBottom: 22 }}>
             <LinearGradient
               colors={['#ECFDF5', '#D1FAE5', '#BBF7D0']}
               start={{ x: 0, y: 0 }} 
               end={{ x: 1, y: 1 }}
-              className="rounded-3xl border border-emerald-200/80 shadow-sm relative overflow-hidden"
-              style={{ padding: 22 }}
+              className="rounded-[32px] border border-emerald-200/80 shadow-sm relative overflow-hidden"
+              style={{ padding: 20 }}
             >
               {/* Background ambient accents */}
               <View className="absolute -right-10 -top-10 w-32 h-32 bg-emerald-300/30 rounded-full blur-xl" />
               <View className="absolute -left-10 -bottom-10 w-28 h-28 bg-teal-200/40 rounded-full blur-xl" />
 
               {/* Header inside Hero */}
-              <View className="flex-row items-center justify-between relative z-10" style={{ marginBottom: 16 }}>
-                <View className="flex-row items-center gap-3">
-                  <View className="w-11 h-11 bg-emerald-600 rounded-2xl items-center justify-center shadow-xs">
-                    <Trophy size={20} color="#FFFFFF" />
+              <View className="flex-row items-center justify-between relative z-10 flex-wrap gap-2" style={{ marginBottom: 14 }}>
+                <View className="flex-row items-center gap-3 flex-1 min-w-[170px]">
+                  <View className="w-10 h-10 bg-emerald-600 rounded-2xl items-center justify-center shadow-xs shrink-0">
+                    <Trophy size={18} color="#FFFFFF" />
                   </View>
-                  <View>
-                    <T.Headline className="text-emerald-950 text-base font-bold">ความคืบหน้ารอบที่ 2</T.Headline>
-                    <T.Label className="text-emerald-700 text-[11px] mt-0.5">การตัดสินผลและคะแนนนำเสนอ</T.Label>
+                  <View className="flex-1 min-w-0">
+                    <T.Headline className="text-emerald-950 text-[15px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                      ความคืบหน้ารอบที่ 2
+                    </T.Headline>
+                    <T.Label className="text-emerald-700 text-[11px]" style={{ fontFamily: 'Sarabun_400Regular' }}>
+                      การตัดสินผลและคะแนนนำเสนอ
+                    </T.Label>
                   </View>
                 </View>
                 <TouchableOpacity
                   onPress={() => setShowRankings(true)}
                   activeOpacity={0.8}
-                  className="bg-white/90 border border-emerald-300/80 px-3.5 py-1.5 rounded-xl flex-row items-center gap-1 shadow-xs"
+                  className="bg-white/95 border border-emerald-300/80 px-3 py-1.5 rounded-xl flex-row items-center gap-1 shadow-xs shrink-0"
                 >
-                  <T.Label className="text-emerald-800 text-[11px] font-bold">ดูอันดับ</T.Label>
+                  <T.Label className="text-emerald-800 text-[11px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+                    ดูอันดับ
+                  </T.Label>
                   <ChevronRight size={13} color="#047857" />
                 </TouchableOpacity>
               </View>
 
               {/* Progress Bar */}
-              <View className="relative z-10" style={{ marginBottom: 16 }}>
-                <View className="h-2.5 bg-emerald-200/70 rounded-full overflow-hidden">
+              <View className="relative z-10" style={{ marginBottom: 14 }}>
+                <View className="h-2 bg-emerald-200/70 rounded-full overflow-hidden">
                   <View 
                     style={{ width: `${percentComplete}%` }} 
                     className="h-full bg-emerald-600 rounded-full" 
                   />
                 </View>
                 <View className="flex-row justify-between items-center mt-2">
-                  <T.Label className="text-emerald-800 text-[11px] font-medium">
+                  <T.Label className="text-emerald-800 text-[10px] font-medium" style={{ fontFamily: 'Sarabun_600SemiBold' }}>
                     ประเมินแล้ว {completedAssignments.length} จาก {assignments.length} บทความ
                   </T.Label>
-                  <T.Label className="text-emerald-900 text-[12px] font-bold">
+                  <T.Label className="text-emerald-900 text-[11px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
                     {percentComplete}%
                   </T.Label>
                 </View>
               </View>
 
               {/* Schedule Info Box Inside Banner */}
-              <View className="bg-white/90 rounded-2xl border border-emerald-200/70 flex-row items-center justify-between relative z-10" style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-                <View className="flex-row items-center gap-2">
-                  <Clock size={15} color="#059669" />
-                  <T.Label className="text-slate-700 text-xs font-semibold">{scheduleDate}</T.Label>
+              <View className="bg-white/90 rounded-2xl border border-emerald-200/70 flex-row items-center justify-between relative z-10 flex-wrap gap-2" style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
+                <View className="flex-row items-center gap-1.5 shrink-0">
+                  <Clock size={14} color="#059669" />
+                  <T.Label className="text-slate-700 text-[11px] font-semibold" style={{ fontFamily: 'Sarabun_600SemiBold' }}>
+                    {scheduleDate}
+                  </T.Label>
                 </View>
-                <View className="flex-row items-center gap-1.5">
-                  <MapPin size={14} color="#059669" />
-                  <T.Label className="text-emerald-700 text-xs font-bold">{roomsDisplay}</T.Label>
+                <View className="flex-row items-center gap-1 shrink-0 max-w-[150px]">
+                  <MapPin size={13} color="#059669" />
+                  <T.Label className="text-emerald-700 text-[11px] font-bold" numberOfLines={1} style={{ fontFamily: 'Sarabun_700Bold' }}>
+                    {roomsDisplay}
+                  </T.Label>
                 </View>
               </View>
             </LinearGradient>
-          </Animated.View>
+          </View>
 
           {/* 3. Filter Bar (Clean & Separated) */}
           <View className="flex-row items-center gap-3" style={{ marginBottom: 24 }}>
@@ -409,39 +438,39 @@ export default function Phase2AssignmentsScreen() {
                     }}
                   >
                     {/* Top Metadata Strip */}
-                    <View className="flex-row items-center justify-between mb-3.5">
-                      <View className="flex-row items-center gap-2">
+                    <View className="flex-row items-center justify-between mb-3.5 flex-wrap gap-2">
+                      <View className="flex-row items-center gap-2 flex-wrap flex-1 min-w-0">
                         {/* Time Badge */}
-                        <View className={`px-2.5 py-1 rounded-lg flex-row items-center gap-1 ${
+                        <View className={`px-2.5 py-1 rounded-lg flex-row items-center gap-1 shrink-0 ${
                           isDone ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-100 border border-slate-200'
                         }`}>
                           <Clock size={11} color={isDone ? '#059669' : '#475569'} />
-                          <T.Label className={`text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-slate-700'}`}>
+                          <T.Label className={`text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-slate-700'}`} style={{ fontFamily: 'Sarabun_700Bold' }}>
                             {timeStr} น.
                           </T.Label>
                         </View>
 
                         {/* Room / Track Badge */}
-                        <View className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-                          <T.Label className="text-slate-600 text-[10px] font-semibold">
+                        <View className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg shrink-0 max-w-[140px]">
+                          <T.Label className="text-slate-600 text-[10px] font-semibold" numberOfLines={1} style={{ fontFamily: 'Sarabun_600SemiBold' }}>
                             {schedule?.room_name || item.papers?.track || 'General'}
                           </T.Label>
                         </View>
                       </View>
 
                       {/* Status Indicator */}
-                      <View className={`px-3 py-1 rounded-full flex-row items-center gap-1 ${
+                      <View className={`px-3 py-1 rounded-full flex-row items-center gap-1 shrink-0 ${
                         isDone ? 'bg-emerald-500' : 'bg-amber-100 border border-amber-200'
                       }`}>
                         {isDone ? (
                           <>
                             <CheckCircle2 size={11} color="white" />
-                            <T.Label className="text-white text-[10px] font-bold">ประเมินแล้ว</T.Label>
+                            <T.Label className="text-white text-[10px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>ประเมินแล้ว</T.Label>
                           </>
                         ) : (
                           <>
                             <Edit3 size={11} color="#B45309" />
-                            <T.Label className="text-amber-800 text-[10px] font-bold">รอประเมิน</T.Label>
+                            <T.Label className="text-amber-800 text-[10px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>รอประเมิน</T.Label>
                           </>
                         )}
                       </View>
@@ -459,19 +488,19 @@ export default function Phase2AssignmentsScreen() {
                     </View>
 
                     {/* Card Footer with Clear Separation */}
-                    <View className="flex-row items-center justify-between pt-3.5 border-t border-slate-100 mt-2.5">
-                      <View className="flex-row items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-lg">
+                    <View className="flex-row items-center justify-between pt-3.5 border-t border-slate-100 mt-2.5 flex-wrap gap-2">
+                      <View className="flex-row items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-lg shrink-0">
                         <FileText size={12} color="#64748B" />
-                        <T.Label className="text-slate-600 text-[11px] font-semibold tracking-wide">
+                        <T.Label className="text-slate-600 text-[11px] font-semibold tracking-wide" style={{ fontFamily: 'Sarabun_600SemiBold' }}>
                           {item.papers?.paper_code || 'CODE'}
                         </T.Label>
                       </View>
 
-                      <View className="flex-row items-center gap-2">
+                      <View className="flex-row items-center gap-2 shrink-0">
                         {isDone && item.phase2_total_score !== undefined && (
                           <View className="flex-row items-center gap-1 bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-xl">
-                            <T.Label className="text-[11px] text-emerald-600 font-medium">คะแนน :</T.Label>
-                            <T.Headline className="text-[14px] text-emerald-700 font-bold">
+                            <T.Label className="text-[11px] text-emerald-600 font-medium" style={{ fontFamily: 'Sarabun_600SemiBold' }}>คะแนน :</T.Label>
+                            <T.Headline className="text-[14px] text-emerald-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
                               {item.phase2_total_score}
                             </T.Headline>
                           </View>
@@ -484,14 +513,10 @@ export default function Phase2AssignmentsScreen() {
                   </TouchableOpacity>
                 );
 
-                if (isWeb) {
-                  return <View key={item.assignment_id}>{AssignmentCard}</View>;
-                }
-
                 return (
-                  <Animated.View key={item.assignment_id} entering={FadeInUp.delay(index * 60)}>
+                  <View key={item.assignment_id} className="mb-3.5">
                     {AssignmentCard}
-                  </Animated.View>
+                  </View>
                 );
               })
             )}

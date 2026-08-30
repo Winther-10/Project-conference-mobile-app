@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { normalizeEvaluationCriteria } from '../utils/constants';
 
 // ข้อมูลโปรไฟล์ของกรรมการ
 export interface EvaluatorProfile {
@@ -89,9 +90,15 @@ export const evaluatorService = {
         }
       }
 
+      const fullNameTh = [
+        data.title,
+        data.first_name_th,
+        data.last_name_th
+      ].filter(Boolean).join(' ').trim();
+
       return {
         id: data.user_id,
-        name: `${data.first_name_th || ''} ${data.last_name_th || ''}`.trim() || data.email,
+        name: fullNameTh || `${data.first_name_th || ''} ${data.last_name_th || ''}`.trim() || data.email,
         title: data.title ?? null,
         title_en: data.title_en ?? null,
         first_name_th: data.first_name_th ?? null,
@@ -159,7 +166,17 @@ export const evaluatorService = {
       .eq('reviewer_id', userId);
 
     if (error) throw error;
-    return data;
+    // Sort: pending (status !== 'completed') first, then soonest deadline
+    const sorted = (data || []).slice().sort((a: any, b: any) => {
+      const aDone = a.status === 'completed';
+      const bDone = b.status === 'completed';
+      if (!aDone && bDone) return -1;
+      if (aDone && !bDone) return 1;
+      const dateA = a.deadline ? new Date(a.deadline).getTime() : Infinity;
+      const dateB = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+      return dateA - dateB;
+    });
+    return sorted;
   },
 
   /**
@@ -239,10 +256,19 @@ export const evaluatorService = {
     });
 
     // We consider Phase 2 pending if phase2_completed_at is null
-    return validPhase2.map((item: any) => ({
+    const mapped = validPhase2.map((item: any) => ({
       ...item,
       isPending: !item.phase2_completed_at
     }));
+
+    // Sort: pending (isPending === true) first, then by schedule start_time
+    return mapped.sort((a: any, b: any) => {
+      if (a.isPending && !b.isPending) return -1;
+      if (!a.isPending && b.isPending) return 1;
+      const timeA = a.papers?.schedules?.[0]?.start_time ? new Date(a.papers.schedules[0].start_time).getTime() : Infinity;
+      const timeB = b.papers?.schedules?.[0]?.start_time ? new Date(b.papers.schedules[0].start_time).getTime() : Infinity;
+      return timeA - timeB;
+    });
   },
 
   /**
@@ -318,28 +344,50 @@ export const evaluatorService = {
   },
 
   /**
+   * Fetch dynamic evaluation criteria from system_settings
+   */
+  fetchEvaluationCriteria: async () => {
+    try {
+      const { data, error } = await supabase
+        .from('system_settings')
+        .select('config_json')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (error || !data?.config_json?.evaluation_criteria) {
+        return normalizeEvaluationCriteria({});
+      }
+      return normalizeEvaluationCriteria(data.config_json.evaluation_criteria);
+    } catch {
+      return normalizeEvaluationCriteria({});
+    }
+  },
+
+  /**
    * Phase 1 Submission (PDF Review with custom sub-scores, comments to author, comments to admin, and feedback file)
    */
   submitPhase1: async (
     assignmentId: string,
-    scores: Phase1Scores,
+    scores: Record<string, number>,
     comments: string,
-    criteriaComments?: { sig?: string; meth?: string; res?: string; cla?: string },
+    criteriaComments?: Record<string, string>,
     decision: string = 'accept',
     adminComment?: string,
     feedbackFileUrl?: string | null
   ) => {
-    const totalScore = Object.values(scores).reduce((acc, val) => acc + val, 0);
+    const totalScore = Object.values(scores).reduce((acc, val) => acc + (Number(val) || 0), 0);
 
     const updateObj: any = {
-      score_significance: scores.sig,
-      score_methodology: scores.meth,
-      score_results: scores.res,
-      score_clarity: scores.cla,
-      comment_signifinance: criteriaComments?.sig?.trim() || null,
-      comment_methodology: criteriaComments?.meth?.trim() || null,
-      comment_results: criteriaComments?.res?.trim() || null,
-      comment_clarity: criteriaComments?.cla?.trim() || null,
+      score_significance: scores.sig ?? scores.significance ?? 0,
+      score_methodology: scores.meth ?? scores.methodology ?? 0,
+      score_results: scores.res ?? scores.results ?? 0,
+      score_clarity: scores.cla ?? scores.clarity ?? 0,
+      scores_phase1: scores,
+      comments_phase1: criteriaComments || {},
+      comment_signifinance: criteriaComments?.sig?.trim() || criteriaComments?.significance?.trim() || null,
+      comment_methodology: criteriaComments?.meth?.trim() || criteriaComments?.methodology?.trim() || null,
+      comment_results: criteriaComments?.res?.trim() || criteriaComments?.results?.trim() || null,
+      comment_clarity: criteriaComments?.cla?.trim() || criteriaComments?.clarity?.trim() || null,
       total_score: totalScore,
       decision: decision,
       comments_to_author: comments,
@@ -420,28 +468,26 @@ export const evaluatorService = {
   },
 
   /**
-   * Phase 2 Submission (Live On-stage Review multiplying star ratings to fit 20 scale)
+   * Phase 2 Submission (Live On-stage Review)
    */
-  submitPhase2: async (assignmentId: string, stars: StarRatings, comments: string) => {
-    const metrics = {
-      phase2_score_creativity: stars.creativity,
-      phase2_score_methodology: stars.methodology,
-      phase2_score_usefulness: stars.usefulness,
-      phase2_score_paper: stars.paper,
-      phase2_score_presentation: stars.presentation,
+  submitPhase2: async (assignmentId: string, scores: Record<string, number>, comments: string) => {
+    const totalScore = Object.values(scores).reduce((sum, val) => sum + (Number(val) || 0), 0);
+    const metrics: any = {
+      phase2_score_creativity: scores.creativity ?? 0,
+      phase2_score_methodology: scores.methodology ?? 0,
+      phase2_score_usefulness: scores.usefulness ?? 0,
+      phase2_score_paper: scores.paper ?? 0,
+      phase2_score_presentation: scores.presentation ?? 0,
+      scores_phase2: scores,
+      phase2_total_score: totalScore,
+      comments_to_admin: comments,
+      phase2_completed_at: new Date().toISOString(),
+      status: 'completed'
     };
-
-    const totalScore = Object.values(metrics).reduce((sum, val) => sum + val, 0);
 
     const { error } = await supabase
       .from('review_assignments')
-      .update({
-        ...metrics,
-        phase2_total_score: totalScore,
-        comments_to_admin: comments,
-        phase2_completed_at: new Date().toISOString(),
-        status: 'completed'
-      })
+      .update(metrics)
       .eq('assignment_id', assignmentId);
 
     if (error) throw error;

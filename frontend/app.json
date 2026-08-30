@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "BRICC Festival 2026 Reviewer (BRU #9)",
-    "slug": "bricc-festival-2026-reviewer-bru9",
+    "name": "ระบบการจัดการประชุมวิชาการ : ผู้ประเมิน",
+    "slug": "conference-festival-2026-reviewer",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

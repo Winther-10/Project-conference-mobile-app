@@ -3,7 +3,6 @@ import { View, TouchableOpacity, ScrollView, ActivityIndicator, Image, Platform 
 import { Menu, Bell, FileText, Clock, CheckCircle2, Flame, Zap, RefreshCw, ChevronRight, User, BookOpen, History } from 'lucide-react-native';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInRight, ZoomIn } from 'react-native-reanimated';
 import { useAuth } from '../contexts/AuthContext';
 import { evaluatorService } from '../services/evaluatorService';
 import { T } from '../components/Typography';
@@ -95,7 +94,7 @@ export default function DashboardScreen() {
         style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }}
       >
         {/* Hero Banner - Lavender Gradient */}
-        <Animated.View entering={FadeInDown.duration(1000)}>
+        <View>
             <LinearGradient 
                 colors={['#A2CB8B', '#C7EABB']} 
                 start={{x: 0, y: 0}} 
@@ -127,7 +126,7 @@ export default function DashboardScreen() {
                     </View>
                 </View>
             </LinearGradient>
-        </Animated.View>
+        </View>
 
         {/* Section Header */}
         <View className="items-center mb-10 mt-4">
@@ -164,7 +163,7 @@ export default function DashboardScreen() {
 
         {/* Urgent Task Card */}
         {recentTask && (
-            <Animated.View entering={FadeInDown.delay(400).duration(800)} className="mb-12">
+            <View className="mb-12">
                 <T.Label color="#94A3B8" className="mb-6 ml-2">Priority Assignment</T.Label>
                 <TouchableOpacity 
                     onPress={() => navigation.navigate('ReviewPhase1', { paperId: recentTask.papers.paper_code, assignmentId: recentTask.assignment_id, title: recentTask.papers.title_th })}
@@ -191,7 +190,7 @@ export default function DashboardScreen() {
                         </View>
                     </View>
                 </TouchableOpacity>
-            </Animated.View>
+            </View>
         )}
 
         {/* Quick Actions - Lavender Style */}
@@ -230,7 +229,7 @@ export default function DashboardScreen() {
 }
 
 const StatCard = ({ label, value, icon: Icon, color, index, onPress }: any) => (
-    <Animated.View entering={ZoomIn.delay(200 + index * 100).duration(800)} className="flex-1">
+    <View className="flex-1">
         <TouchableOpacity 
             onPress={onPress}
             activeOpacity={0.8}
@@ -242,7 +241,7 @@ const StatCard = ({ label, value, icon: Icon, color, index, onPress }: any) => (
             <T.Display className="text-slate-800 mb-1 text-2xl font-bold">{value}</T.Display>
             <T.Label color="#A2CB8B" className="font-bold">{label}</T.Label>
         </TouchableOpacity>
-    </Animated.View>
+    </View>
 );
 
 const ActionItem = ({ icon: Icon, title, desc, color, onPress, showBorder }: any) => (

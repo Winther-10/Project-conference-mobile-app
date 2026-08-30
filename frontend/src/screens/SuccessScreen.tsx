@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Image } from 'react-native';
-import { ShieldCheck, ArrowRight, Sparkles, Home, X, CheckCircle2 } from 'lucide-react-native';
+import { ShieldCheck, ArrowRight, Home, X, CheckCircle2 } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { T } from '../components/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -31,7 +30,7 @@ export default function SuccessScreen() {
 
             <View className="flex-1 items-center justify-center px-10">
                 {/* Success Icon Group with Glow */}
-                <Animated.View entering={ZoomIn.duration(1000).springify()} className="mb-12">
+                <View className="mb-12">
                     <View className="w-40 h-40 items-center justify-center">
                         <LinearGradient
                             colors={['#A2CB8B', '#5A9E3A']}
@@ -39,22 +38,16 @@ export default function SuccessScreen() {
                         >
                             <ShieldCheck size={64} color="white" />
                         </LinearGradient>
-                        <Animated.View 
-                            entering={ZoomIn.delay(800).duration(500)}
+                        <View 
                             className="absolute bottom-4 right-4 w-12 h-12 bg-emerald-400 rounded-full items-center justify-center border-4 border-white shadow-lg"
                         >
                             <CheckCircle2 size={24} color="white" />
-                        </Animated.View>
-                        
-                        {/* Floating Sparkles */}
-                        <Animated.View entering={FadeInUp.delay(1000)} className="absolute -top-4 -left-4">
-                            <Sparkles size={28} color="#A2CB8B" />
-                        </Animated.View>
+                        </View>
                     </View>
-                </Animated.View>
+                </View>
 
                 {/* Text Content */}
-                <Animated.View entering={FadeInUp.delay(400).duration(700)} className="items-center mb-10">
+                <View className="items-center mb-10">
                     <View className="bg-green-100 px-4 py-1.5 rounded-full mb-6">
                         <T.Label className="text-green-700 text-[10px] uppercase tracking-[3px] font-black" style={{ fontFamily: 'Sarabun_700Bold' }}>SUBMISSION CONFIRMED</T.Label>
                     </View>
@@ -64,11 +57,10 @@ export default function SuccessScreen() {
                             ? `การประเมินเบื้องต้นสำหรับบทความ ${paperId} ถูกบันทึกเข้าสู่ระบบเรียบร้อยแล้ว`
                             : `ผลการตัดสินรอบชิงชนะเลิศของ ${paperId} ได้ถูกส่งไปยังคณะกรรมการกลางแล้ว`}
                     </T.ThaiBody>
-                </Animated.View>
+                </View>
 
                 {/* Info Card - Glassmorphism style */}
-                <Animated.View 
-                    entering={FadeInDown.delay(700).duration(800)}
+                <View 
                     className="w-full bg-white/60 p-8 rounded-[40px] border border-slate-50 mb-12 shadow-xl shadow-slate-100"
                 >
                     <View className="flex-row items-center gap-5">
@@ -83,12 +75,12 @@ export default function SuccessScreen() {
                             <T.Headline className="text-slate-700 text-base font-black" style={{ fontFamily: 'Sarabun_700Bold' }} numberOfLines={1}>{title}</T.Headline>
                         </View>
                     </View>
-                </Animated.View>
+                </View>
             </View>
 
             {/* Action Footer */}
             <View className="p-10 pb-12">
-                <Animated.View entering={FadeInUp.delay(1000).duration(600)}>
+                <View>
                     <TouchableOpacity
                         onPress={() => navigation.replace('MainDrawer')}
                         activeOpacity={0.8}
@@ -98,7 +90,7 @@ export default function SuccessScreen() {
                         <Home size={20} color="#2D6B1A" />
                         <T.Label className="text-green-800 text-base font-black tracking-wide" style={{ fontFamily: 'Sarabun_700Bold' }}>RETURN TO DASHBOARD</T.Label>
                     </TouchableOpacity>
-                </Animated.View>
+                </View>
             </View>
         </SafeAreaView>
     );

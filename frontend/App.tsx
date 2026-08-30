@@ -8,11 +8,12 @@ import {
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createDrawerNavigator, DrawerContentScrollView } from '@react-navigation/drawer';
-import { View, Text, TouchableOpacity, ActivityIndicator, Image, Platform, Alert } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Image, Platform, Alert } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { 
   Home, History, Settings as SettingsIcon, 
-  LogOut, Bell, BarChart3, HelpCircle, Info, FileCheck
+  LogOut, Bell, BarChart3, HelpCircle, Info, FileCheck,
+  FileText, Award
 } from 'lucide-react-native';
 import { 
   useFonts, 
@@ -34,6 +35,7 @@ import Phase2AssignmentsScreen from './src/screens/Phase2AssignmentsScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import EvaluationPhase1Screen from './src/screens/EvaluationPhase1Screen';
+import EvaluationFormPhase1Screen from './src/screens/EvaluationFormPhase1Screen';
 import ReviewPhase2Screen from './src/screens/ReviewPhase2Screen';
 import SuccessScreen from './src/screens/SuccessScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
@@ -119,7 +121,25 @@ function CustomDrawerContent(props: any) {
       <DrawerContentScrollView {...props} contentContainerStyle={{ paddingTop: 20 }} showsVerticalScrollIndicator={false}>
         <DrawerItem icon={Home} label="หน้าหลัก (Hub)" active={activeRouteName === 'Hub'} onPress={() => props.navigation.navigate('MainTabs', { screen: 'Hub' })} />
         
-        <View style={{ paddingHorizontal: 24, marginTop: 32, marginBottom: 16 }}>
+        <View style={{ paddingHorizontal: 24, marginTop: 28, marginBottom: 12 }}>
+            <Text style={{ fontSize: 12, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 2, fontFamily: 'Lato_700Bold' }}>Assessment Tasks</Text>
+            <View style={{ height: 2, backgroundColor: '#F8FAFC', width: 32, marginTop: 6 }} />
+        </View>
+
+        <DrawerItem
+          icon={FileText}
+          label="รายการประเมิน Phase 1"
+          active={activeRouteName === 'Phase1Assignments'}
+          onPress={() => props.navigation.getParent?.()?.navigate?.('Phase1Assignments')}
+        />
+        <DrawerItem
+          icon={Award}
+          label="รายการประเมิน Phase 2"
+          active={activeRouteName === 'Phase2Assignments'}
+          onPress={() => props.navigation.getParent?.()?.navigate?.('Phase2Assignments')}
+        />
+
+        <View style={{ paddingHorizontal: 24, marginTop: 28, marginBottom: 12 }}>
             <Text style={{ fontSize: 12, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 2, fontFamily: 'Lato_700Bold' }}>Statistics & Records</Text>
             <View style={{ height: 2, backgroundColor: '#F8FAFC', width: 32, marginTop: 6 }} />
         </View>
@@ -133,7 +153,7 @@ function CustomDrawerContent(props: any) {
         <DrawerItem icon={History} label="ประวัติการทำงาน" active={activeRouteName === 'HistoryStack'} onPress={() => props.navigation.navigate('MainTabs', { screen: 'HistoryStack' })} />
         <DrawerItem icon={Bell} label="การแจ้งเตือน" active={activeRouteName === 'Notifications'} onPress={() => props.navigation.getParent?.()?.navigate?.('Notifications')} />
 
-        <View style={{ paddingHorizontal: 24, marginTop: 32, marginBottom: 16 }}>
+        <View style={{ paddingHorizontal: 24, marginTop: 28, marginBottom: 12 }}>
             <Text style={{ fontSize: 12, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 2, fontFamily: 'Lato_700Bold' }}>Settings & Support</Text>
             <View style={{ height: 2, backgroundColor: '#F8FAFC', width: 32, marginTop: 6 }} />
         </View>
@@ -177,27 +197,50 @@ const DrawerItem = ({ icon: Icon, label, onPress, active }: any) => (
   </TouchableOpacity>
 );
 
+// Global font configuration so all Text and TextInput components default to Sarabun
+try {
+  if ((Text as any).defaultProps == null) {
+    (Text as any).defaultProps = {};
+  }
+  (Text as any).defaultProps.style = [{ fontFamily: 'Sarabun_400Regular' }, (Text as any).defaultProps.style];
+
+  if ((TextInput as any).defaultProps == null) {
+    (TextInput as any).defaultProps = {};
+  }
+  (TextInput as any).defaultProps.style = [{ fontFamily: 'Sarabun_400Regular' }, (TextInput as any).defaultProps.style];
+} catch (e) {
+  // Ignore fallback errors
+}
+
 function MainTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Platform.OS === 'android' ? Math.max(insets.bottom, 12) : Math.max(insets.bottom, 20);
+  const tabHeight = 60 + bottomPadding;
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
           backgroundColor: Colors.paper,
-          height: 86,
+          height: tabHeight,
           borderTopWidth: 1,
           borderTopColor: Colors.stone100,
           position: 'absolute',
           bottom: 0,
           left: 0,
           right: 0,
-          paddingBottom: 18,
-          paddingTop: 10,
-          elevation: 10,
+          paddingBottom: bottomPadding,
+          paddingTop: 8,
+          elevation: 12,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
         },
         tabBarActiveTintColor: Colors.accent,
         tabBarInactiveTintColor: Colors.stone500,
-        tabBarLabelStyle: { fontFamily: Typography.thai.medium, fontSize: 12, marginTop: 4, letterSpacing: 0 },
+        tabBarLabelStyle: { fontFamily: Typography.thai.medium, fontSize: 12, marginTop: 2, letterSpacing: 0 },
       }}
     >
       <Tab.Screen 
@@ -264,6 +307,20 @@ export default function App() {
     Lato_900Black,
   });
 
+  React.useEffect(() => {
+    if (fontsLoaded) {
+      if ((Text as any).defaultProps == null) {
+        (Text as any).defaultProps = {};
+      }
+      (Text as any).defaultProps.style = { fontFamily: 'Sarabun_400Regular' };
+
+      if ((TextInput as any).defaultProps == null) {
+        (TextInput as any).defaultProps = {};
+      }
+      (TextInput as any).defaultProps.style = { fontFamily: 'Sarabun_400Regular' };
+    }
+  }, [fontsLoaded]);
+
   if (!fontsLoaded) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.paper }}>
@@ -307,6 +364,7 @@ function RootNavigator() {
           <Stack.Screen name="Phase1Assignments" component={Phase1AssignmentsScreen} />
           <Stack.Screen name="Phase2Assignments" component={Phase2AssignmentsScreen} />
           <Stack.Screen name="ReviewPhase1" component={EvaluationPhase1Screen} />
+          <Stack.Screen name="EvaluationFormPhase1" component={EvaluationFormPhase1Screen} />
           <Stack.Screen name="ReviewPhase2" component={ReviewPhase2Screen} />
           <Stack.Screen name="Success" component={SuccessScreen} />
         </>

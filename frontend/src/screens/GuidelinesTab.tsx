@@ -4,8 +4,6 @@ import { ChevronLeft, FileCheck, Scale, Download, ChevronRight, CheckCircle2, Re
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeInRight, Layout } from 'react-native-reanimated';
 import { AppHeader } from '../components/AppHeader';
 import { T } from '../components/Typography';
 import { Colors, Radius, Space } from '../theme/tokens';
@@ -48,7 +46,7 @@ export const GuidelinesTab = ({ onBack }: { onBack: () => void }) => {
   const header = getHeaderTitle();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       <AppHeader
         title={header.th}
         subtitle={header.en}
@@ -58,12 +56,12 @@ export const GuidelinesTab = ({ onBack }: { onBack: () => void }) => {
         }}
       />
 
-      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} className="flex-1" contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
         {currentView === 'menu' && <MenuView onSelect={setCurrentView} />}
         {currentView === 'rubric' && <RubricView conferenceName={conferenceName} />}
         {currentView === 'criteria' && <CriteriaView />}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -71,8 +69,7 @@ export const GuidelinesTab = ({ onBack }: { onBack: () => void }) => {
 
 function MenuView({ onSelect }: { onSelect: (v: GuidelineView) => void }) {
   return (
-    <Animated.View 
-      entering={FadeInDown.duration(600)} 
+    <View 
       style={{ paddingHorizontal: 24, paddingTop: 20, gap: 16 }}
     >
       <MenuCard 
@@ -80,28 +77,90 @@ function MenuView({ onSelect }: { onSelect: (v: GuidelineView) => void }) {
         title="เกณฑ์การให้คะแนน (Rubric)" 
         desc="โครงสร้างคะแนนสำหรับการคัดเลือกบทความ" 
         onPress={() => onSelect('rubric')}
-        color="#5A9E3A"
-        bg="#EEF2FF"
+        color="#059669"
+        bg="#D1FAE5"
       />
       <MenuCard 
         icon={Scale} 
         title="เกณฑ์การตัดสิน (Criteria)" 
         desc="เงื่อนไขการ Accept, Revision, Reject" 
         onPress={() => onSelect('criteria')}
-        color="#F59E0B"
-        bg="#FFFBEB"
+        color="#D97706"
+        bg="#FEF3C7"
       />
-    </Animated.View>
+    </View>
   );
 }
 
 function RubricView({ conferenceName }: { conferenceName: string }) {
   const [phase, setPhase] = useState(1);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [rubric1, setRubric1] = useState([
+    { i: '1', t: 'ความสำคัญของปัญหา', p: '10', d: 'ระบุปัญหาและวัตถุประสงค์ชัดเจน มีการทบทวนวรรณกรรมที่เกี่ยวข้องเพียงพอ' },
+    { i: '2', t: 'ระเบียบวิธีวิจัย', p: '30', d: 'การออกแบบการทดลองถูกต้อง เลือกใช้เครื่องมือเหมาะสม' },
+    { i: '3', t: 'ผลการทดลอง', p: '40', d: 'ผลการทดลองตอบโจทย์วัตถุประสงค์ การอภิปรายผลสมเหตุสมผล' },
+    { i: '4', t: 'การเขียนและการอ้างอิง', p: '20', d: 'ใช้ภาษาถูกต้องตามหลักวิชาการ รูปแบบอ้างอิงถูกต้อง' },
+  ]);
+  const [rubric2, setRubric2] = useState([
+    { i: '1', t: 'ความคิดสร้างสรรค์ (Creativity)', p: '20', d: 'ความใหม่ของงานวิจัย การนำเสนอแนวคิดหรือนวัตกรรมที่น่าสนใจและมีความคิดริเริ่ม' },
+    { i: '2', t: 'วิธีดำเนินการวิจัย (Methodology)', p: '20', d: 'ความเหมาะสมของเครื่องมือ วิธีการทดลอง และความน่าเชื่อถือของขั้นตอนการดำเนินงาน' },
+    { i: '3', t: 'ประโยชน์ที่ได้รับ (Usefulness)', p: '20', d: 'การนำไปใช้ประโยชน์ได้จริง การต่อยอดในเชิงวิชาการ เศรษฐกิจ หรือสังคม' },
+    { i: '4', t: 'คุณภาพบทความวิจัย (Research Paper)', p: '20', d: 'ความสมบูรณ์ของเนื้อหา รูปแบบการจัดพิมพ์ การใช้ภาษา' },
+    { i: '5', t: 'การนำเสนอ/ตอบคำถาม', p: '20', d: 'ทักษะการนำเสนอ ความชัดเจน การรักษาเวลา และความสามารถในการตอบคำถามได้อย่างตรงประเด็น' },
+  ]);
+
+  useEffect(() => {
+    const loadCriteria = async () => {
+      try {
+        const { evaluatorService } = await import('../services/evaluatorService');
+        const critConfig = await evaluatorService.fetchEvaluationCriteria();
+        if (critConfig?.phase1 && critConfig.phase1.length > 0) {
+          setRubric1(critConfig.phase1.map((c, idx) => ({
+            i: String(idx + 1),
+            t: c.label,
+            p: String(c.max_score),
+            d: c.desc || ''
+          })));
+        }
+        if (critConfig?.phase2 && critConfig.phase2.length > 0) {
+          setRubric2(critConfig.phase2.map((c, idx) => ({
+            i: String(idx + 1),
+            t: c.label,
+            p: String(c.max_score),
+            d: c.desc || ''
+          })));
+        }
+      } catch (e) {
+        console.log('Error loading dynamic criteria in mobile guidelines:', e);
+      }
+    };
+    loadCriteria();
+  }, []);
+
+  const totalPhase1 = rubric1.reduce((sum, r) => sum + (parseInt(r.p) || 0), 0);
+  const totalPhase2 = rubric2.reduce((sum, r) => sum + (parseInt(r.p) || 0), 0);
 
   const handleDownloadPDF = async () => {
     setIsDownloading(true);
     try {
+      const rows1 = rubric1.map(r => `
+        <tr>
+          <td style="text-align: center; font-weight: bold;">${r.i}</td>
+          <td><b>${r.t}</b></td>
+          <td>${r.d}</td>
+          <td class="pts">${r.p}</td>
+        </tr>
+      `).join('');
+
+      const rows2 = rubric2.map(r => `
+        <tr>
+          <td style="text-align: center; font-weight: bold;">${r.i}</td>
+          <td><b>${r.t}</b></td>
+          <td>${r.d}</td>
+          <td class="pts">${r.p}</td>
+        </tr>
+      `).join('');
+
       const html = `
       <!DOCTYPE html>
       <html>
@@ -133,7 +192,7 @@ function RubricView({ conferenceName }: { conferenceName: string }) {
           <p class="subtitle">เกณฑ์มาตรฐานการประเมินบทความวิจัยสำหรับผู้ทรงคุณวุฒิ (Reviewer Guidelines)</p>
         </div>
 
-        <div class="section-title">1. เกณฑ์การให้คะแนนรอบคัดเลือก (Phase 1) — รวม 100 คะแนน</div>
+        <div class="section-title">1. เกณฑ์การให้คะแนนรอบคัดเลือก (Phase 1) — รวม ${totalPhase1} คะแนน</div>
         <table>
           <thead>
             <tr>
@@ -144,38 +203,15 @@ function RubricView({ conferenceName }: { conferenceName: string }) {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">1</td>
-              <td><b>ความสำคัญของปัญหา</b></td>
-              <td>ระบุปัญหาและวัตถุประสงค์ชัดเจน มีการทบทวนวรรณกรรมที่เกี่ยวข้องเพียงพอ</td>
-              <td class="pts">10</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">2</td>
-              <td><b>ระเบียบวิธีวิจัย</b></td>
-              <td>การออกแบบการทดลองถูกต้อง เลือกใช้เครื่องมือเหมาะสมตามหลักวิชาการ</td>
-              <td class="pts">30</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">3</td>
-              <td><b>ผลการทดลองและสรุปผล</b></td>
-              <td>ผลการทดลองตอบโจทย์วัตถุประสงค์ การอภิปรายผลสมเหตุสมผล</td>
-              <td class="pts">40</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">4</td>
-              <td><b>การเขียนและการอ้างอิง</b></td>
-              <td>ใช้ภาษาถูกต้องตามหลักวิชาการ รูปแบบอ้างอิงถูกต้อง</td>
-              <td class="pts">20</td>
-            </tr>
+            ${rows1}
             <tr class="total-row">
               <td colspan="3" style="text-align: right; padding-right: 12px;">รวมคะแนนเต็ม (Phase 1)</td>
-              <td class="pts" style="color: #065f46;">100</td>
+              <td class="pts" style="color: #065f46;">${totalPhase1}</td>
             </tr>
           </tbody>
         </table>
 
-        <div class="section-title">2. เกณฑ์การให้คะแนนรอบนำเสนอสด (Phase 2) — รวม 100 คะแนน</div>
+        <div class="section-title">2. เกณฑ์การให้คะแนนรอบนำเสนอสด (Phase 2) — รวม ${totalPhase2} คะแนน</div>
         <table>
           <thead>
             <tr>
@@ -186,52 +222,23 @@ function RubricView({ conferenceName }: { conferenceName: string }) {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">1</td>
-              <td><b>ความคิดสร้างสรรค์</b></td>
-              <td>ความใหม่ของงานวิจัย การนำเสนอแนวคิดหรือนวัตกรรมที่น่าสนใจ</td>
-              <td class="pts">20</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">2</td>
-              <td><b>วิธีดำเนินการวิจัย</b></td>
-              <td>ความเหมาะสมของเครื่องมือ วิธีการทดลอง และความน่าเชื่อถือ</td>
-              <td class="pts">20</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">3</td>
-              <td><b>ประโยชน์ที่ได้รับ</b></td>
-              <td>การนำไปใช้ประโยชน์ได้จริง การต่อยอดเชิงวิชาการ เศรษฐกิจ หรือสังคม</td>
-              <td class="pts">20</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">4</td>
-              <td><b>คุณภาพบทความวิจัย</b></td>
-              <td>ความสมบูรณ์ของเนื้อหา รูปแบบการจัดพิมพ์ การใช้ภาษา</td>
-              <td class="pts">20</td>
-            </tr>
-            <tr>
-              <td style="text-align: center; font-weight: bold;">5</td>
-              <td><b>การนำเสนอ/ตอบคำถาม</b></td>
-              <td>ทักษะการนำเสนอ ความชัดเจน การรักษาเวลา และการตอบคำถาม</td>
-              <td class="pts">20</td>
-            </tr>
+            ${rows2}
             <tr class="total-row">
               <td colspan="3" style="text-align: right; padding-right: 12px;">รวมคะแนนเต็ม (Phase 2)</td>
-              <td class="pts" style="color: #065f46;">100</td>
+              <td class="pts" style="color: #065f46;">${totalPhase2}</td>
             </tr>
           </tbody>
         </table>
 
         <div class="section-title">3. เกณฑ์การตัดสินผลการประเมิน</div>
         <div class="criteria-box c-accept">
-          <b>✓ Accept (ผ่าน) [80 - 100 คะแนน]:</b> บทความสมบูรณ์ตามเกณฑ์ ไม่ต้องแก้ไขสาระสำคัญ
+          <b>Accept (ผ่าน) [80 - 100 คะแนน] :</b> บทความสมบูรณ์ตามเกณฑ์ ไม่ต้องแก้ไขสาระสำคัญ
         </div>
         <div class="criteria-box c-revision">
-          <b>↻ Revision (แก้ไข) [50 - 79 คะแนน]:</b> ต้องปรับปรุงเนื้อหาตามข้อเสนอแนะของกรรมการก่อนตีพิมพ์
+          <b>Revision (แก้ไข) [50 - 79 คะแนน] :</b> ต้องปรับปรุงเนื้อหาตามข้อเสนอแนะของกรรมการก่อนตีพิมพ์
         </div>
         <div class="criteria-box c-reject">
-          <b>✕ Reject (ไม่ผ่าน) [ต่ำกว่า 50 คะแนน]:</b> คุณภาพไม่ถึงเกณฑ์มาตรฐาน หรือไม่ตรงกับหัวข้อของงาน
+          <b>Reject (ไม่ผ่าน) [ต่ำกว่า 50 คะแนน] :</b> คุณภาพไม่ถึงเกณฑ์มาตรฐาน หรือไม่ตรงกับหัวข้อของงาน
         </div>
 
         <div class="footer">
@@ -261,7 +268,7 @@ function RubricView({ conferenceName }: { conferenceName: string }) {
     } catch (err: any) {
       console.error('PDF generation error:', err);
       if (Platform.OS === 'web') {
-        window.alert('ไม่สามารถดาวน์โหลด PDF ได้: ' + (err?.message || ''));
+        window.alert('ไม่สามารถดาวน์โหลด PDF ได้ : ' + (err?.message || ''));
       } else {
         Alert.alert('เกิดข้อผิดพลาด', err?.message || 'ไม่สามารถดาวน์โหลด PDF ได้');
       }
@@ -272,56 +279,79 @@ function RubricView({ conferenceName }: { conferenceName: string }) {
 
   return (
     <View style={{ paddingHorizontal: 24, paddingTop: 10 }}>
-      {/* Phase Switcher */}
-      <View className="flex-row bg-slate-100 p-1 rounded-2xl mb-6">
-        <TouchableOpacity 
-          onPress={() => setPhase(1)}
-          className={`flex-1 py-3.5 rounded-xl items-center ${phase === 1 ? 'bg-white shadow-sm' : ''}`}
-        >
-          <T.Label className={`font-bold ${phase === 1 ? 'text-green-600' : 'text-slate-500'}`}>Phase 1 : คัดเลือก</T.Label>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          onPress={() => setPhase(2)}
-          className={`flex-1 py-3.5 rounded-xl items-center ${phase === 2 ? 'bg-white shadow-sm' : ''}`}
-        >
-          <T.Label className={`font-bold ${phase === 2 ? 'text-green-600' : 'text-slate-500'}`}>Phase 2 : นำเสนอ</T.Label>
-        </TouchableOpacity>
+      {/* Section 1: Phase 1 Criteria */}
+      <View className="mt-2 mb-4 px-1">
+        <View className="flex-row items-center gap-2.5 mb-2">
+          <View className="w-8 h-8 rounded-xl bg-emerald-100 items-center justify-center shrink-0">
+            <FileCheck size={16} color="#059669" />
+          </View>
+          <T.Headline
+            className="text-[16px] font-bold text-slate-800 flex-1 min-w-0"
+            style={{ fontFamily: 'Sarabun_700Bold' }}
+            numberOfLines={1}
+            adjustsFontSizeToFit={true}
+            minimumFontScale={0.8}
+          >
+            เกณฑ์รอบคัดเลือก (Phase 1)
+          </T.Headline>
+        </View>
+        <View className="self-start px-3 py-1 bg-emerald-50 rounded-xl border border-emerald-200" style={{ marginLeft: 42 }}>
+          <T.Label className="text-xs font-bold text-emerald-700" style={{ fontFamily: 'Sarabun_700Bold' }}>
+            คะแนนเต็มรวม : {totalPhase1} คะแนน
+          </T.Label>
+        </View>
       </View>
 
-      <Animated.View key={`phase-${phase}`} entering={FadeInRight.duration(400)} style={{ gap: 16 }}>
-        {phase === 1 ? (
-          <>
-            <RubricCard index="1" title="ความสำคัญของปัญหา" pts="10" desc="ระบุปัญหาและวัตถุประสงค์ชัดเจน มีการทบทวนวรรณกรรมที่เกี่ยวข้องเพียงพอ" />
-            <RubricCard index="2" title="ระเบียบวิธีวิจัย" pts="30" desc="การออกแบบการทดลองถูกต้อง เลือกใช้เครื่องมือเหมาะสม" />
-            <RubricCard index="3" title="ผลการทดลอง" pts="40" desc="ผลการทดลองตอบโจทย์วัตถุประสงค์ การอภิปรายผลสมเหตุสมผล" />
-            <RubricCard index="4" title="การเขียนและการอ้างอิง" pts="20" desc="ใช้ภาษาถูกต้องตามหลักวิชาการ รูปแบบอ้างอิงถูกต้อง" />
-          </>
-        ) : (
-          <>
-            <RubricCard index="1" title="ความคิดสร้างสรรค์ (Creativity)" pts="20" desc="ความใหม่ของงานวิจัย การนำเสนอแนวคิดหรือนวัตกรรมที่น่าสนใจและมีความคิดริเริ่ม" />
-            <RubricCard index="2" title="วิธีดำเนินการวิจัย (Methodology)" pts="20" desc="ความเหมาะสมของเครื่องมือ วิธีการทดลอง และความน่าเชื่อถือของขั้นตอนการดำเนินงาน" />
-            <RubricCard index="3" title="ประโยชน์ที่ได้รับ (Usefulness)" pts="20" desc="การนำไปใช้ประโยชน์ได้จริง การต่อยอดในเชิงวิชาการ เศรษฐกิจ หรือสังคม" />
-            <RubricCard index="4" title="คุณภาพบทความวิจัย (Research Paper)" pts="20" desc="ความสมบูรณ์ของเนื้อหา รูปแบบการจัดพิมพ์ การใช้ภาษา" />
-            <RubricCard index="5" title="การนำเสนอ/ตอบคำถาม" pts="20" desc="ทักษะการนำเสนอ ความชัดเจน การรักษาเวลา และความสามารถในการตอบคำถามได้อย่างตรงประเด็น" highlight />
-          </>
-        )}
-      </Animated.View>
+      <View style={{ gap: 14, marginBottom: 32 }}>
+        {rubric1.map((r) => (
+          <RubricCard key={r.i} index={r.i} title={r.t} pts={r.p} desc={r.d} />
+        ))}
+      </View>
+
+      {/* Section 2: Phase 2 Criteria */}
+      <View className="mb-4 px-1">
+        <View className="flex-row items-center gap-2.5 mb-2">
+          <View className="w-8 h-8 rounded-xl bg-teal-100 items-center justify-center shrink-0">
+            <FileCheck size={16} color="#0D9488" />
+          </View>
+          <T.Headline
+            className="text-[16px] font-bold text-slate-800 flex-1 min-w-0"
+            style={{ fontFamily: 'Sarabun_700Bold' }}
+            numberOfLines={1}
+            adjustsFontSizeToFit={true}
+            minimumFontScale={0.8}
+          >
+            เกณฑ์รอบนำเสนอ (Phase 2)
+          </T.Headline>
+        </View>
+        <View className="self-start px-3 py-1 bg-teal-50 rounded-xl border border-teal-200" style={{ marginLeft: 42 }}>
+          <T.Label className="text-xs font-bold text-teal-700" style={{ fontFamily: 'Sarabun_700Bold' }}>
+            คะแนนเต็มรวม : {totalPhase2} คะแนน
+          </T.Label>
+        </View>
+      </View>
+
+      <View style={{ gap: 14 }}>
+        {rubric2.map((r) => (
+          <RubricCard key={r.i} index={r.i} title={r.t} pts={r.p} desc={r.d} />
+        ))}
+      </View>
 
       <TouchableOpacity
         onPress={handleDownloadPDF}
         disabled={isDownloading}
         activeOpacity={0.7}
-        className="mt-10 mb-6 py-4 px-6 rounded-2xl bg-white border border-emerald-200 shadow-sm flex-row items-center justify-center gap-2.5"
+        className="mt-8 mb-6 py-4 px-6 rounded-[24px] bg-white border border-emerald-200 shadow-sm flex-row items-center justify-center gap-2.5"
       >
         {isDownloading ? (
           <>
             <ActivityIndicator size="small" color="#5A9E3A" />
-            <T.Label className="text-green-600 font-bold">กำลังสร้างเอกสาร PDF...</T.Label>
+            <T.Label className="text-green-700 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>กำลังสร้างเอกสาร PDF...</T.Label>
           </>
         ) : (
           <>
             <Download size={18} color="#5A9E3A" />
-            <T.Label className="text-green-600 font-bold text-sm">ดาวน์โหลดเกณฑ์ฉบับเต็ม (PDF)</T.Label>
+            <T.Label className="text-green-700 font-bold text-sm" style={{ fontFamily: 'Sarabun_700Bold' }}>ดาวน์โหลดเกณฑ์ฉบับเต็ม (PDF)</T.Label>
           </>
         )}
       </TouchableOpacity>
@@ -332,57 +362,57 @@ function RubricView({ conferenceName }: { conferenceName: string }) {
 function CriteriaView() {
   return (
     <View style={{ paddingHorizontal: 24, paddingTop: 10 }}>
-      <Animated.View entering={FadeInDown.duration(600)} style={{ gap: 20 }}>
-        <T.Title className="flex-row items-center gap-2 mb-2">
-           <Scale size={20} color="#5A9E3A" />
-           <T.Title>เกณฑ์การตัดสิน</T.Title>
-        </T.Title>
+      <View style={{ gap: 18 }}>
+        <View className="flex-row items-center gap-2 mb-1">
+          <Scale size={20} color="#5A9E3A" />
+          <T.Title className="text-slate-800 font-bold text-base" style={{ fontFamily: 'Sarabun_700Bold' }}>เกณฑ์การตัดสิน</T.Title>
+        </View>
 
         {/* Accept Card */}
         <View 
-          className="p-6 rounded-[28px] border border-emerald-100"
+          className="p-6 rounded-[32px] border border-emerald-100"
           style={{ backgroundColor: '#ECFDF5' }}
         >
-          <View className="bg-emerald-200/50 self-start px-4 py-1.5 rounded-full mb-4">
-             <T.Label className="text-emerald-700 font-bold text-[12px]">80 - 100 คะแนน</T.Label>
+          <View className="bg-emerald-200/50 self-start px-3.5 py-1 rounded-full mb-3.5">
+            <T.Label className="text-emerald-800 font-bold text-[11px]" style={{ fontFamily: 'Sarabun_700Bold' }}>80 - 100 คะแนน</T.Label>
           </View>
-          <View className="flex-row items-center gap-2 mb-3">
-             <CheckCircle2 size={20} color="#059669" strokeWidth={2.5} />
-             <T.Title style={{ color: '#065F46', fontSize: 18 }}>Accept (ผ่าน)</T.Title>
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <CheckCircle2 size={18} color="#059669" strokeWidth={2.5} />
+            <T.Title style={{ color: '#065F46', fontSize: 16, fontFamily: 'Sarabun_700Bold' }}>Accept (ผ่าน)</T.Title>
           </View>
-          <T.Body style={{ color: '#047857', lineHeight: 22 }}>บทความสมบูรณ์ ไม่ต้องแก้ไขสาระสำคัญ อาจมีแก้คำผิดเล็กน้อย</T.Body>
+          <T.Body style={{ color: '#047857', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>บทความสมบูรณ์ ไม่ต้องแก้ไขสาระสำคัญ อาจมีแก้คำผิดเล็กน้อย</T.Body>
         </View>
 
         {/* Revision Card */}
         <View 
-          className="p-6 rounded-[28px] border border-amber-100"
+          className="p-6 rounded-[32px] border border-amber-100"
           style={{ backgroundColor: '#FFFBEB' }}
         >
-          <View className="bg-amber-200/50 self-start px-4 py-1.5 rounded-full mb-4">
-             <T.Label className="text-amber-700 font-bold text-[12px]">50 - 79 คะแนน</T.Label>
+          <View className="bg-amber-200/50 self-start px-3.5 py-1 rounded-full mb-3.5">
+            <T.Label className="text-amber-800 font-bold text-[11px]" style={{ fontFamily: 'Sarabun_700Bold' }}>50 - 79 คะแนน</T.Label>
           </View>
-          <View className="flex-row items-center gap-2 mb-3">
-             <RefreshCw size={20} color="#D97706" strokeWidth={2.5} />
-             <T.Title style={{ color: '#92400E', fontSize: 18 }}>Revision (แก้ไข)</T.Title>
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <RefreshCw size={18} color="#D97706" strokeWidth={2.5} />
+            <T.Title style={{ color: '#92400E', fontSize: 16, fontFamily: 'Sarabun_700Bold' }}>Revision (แก้ไข)</T.Title>
           </View>
-          <T.Body style={{ color: '#B45309', lineHeight: 22 }}>ต้องปรับปรุงเนื้อหาตามข้อเสนอแนะของกรรมการก่อนตีพิมพ์</T.Body>
+          <T.Body style={{ color: '#B45309', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>ต้องปรับปรุงเนื้อหาตามข้อเสนอแนะของกรรมการก่อนตีพิมพ์</T.Body>
         </View>
 
         {/* Reject Card */}
         <View 
-          className="p-6 rounded-[28px] border border-rose-100"
+          className="p-6 rounded-[32px] border border-rose-100"
           style={{ backgroundColor: '#FFF1F2' }}
         >
-          <View className="bg-rose-200/50 self-start px-4 py-1.5 rounded-full mb-4">
-             <T.Label className="text-rose-700 font-bold text-[12px]">ต่ำกว่า 50 คะแนน</T.Label>
+          <View className="bg-rose-200/50 self-start px-3.5 py-1 rounded-full mb-3.5">
+            <T.Label className="text-rose-800 font-bold text-[11px]" style={{ fontFamily: 'Sarabun_700Bold' }}>ต่ำกว่า 50 คะแนน</T.Label>
           </View>
-          <View className="flex-row items-center gap-2 mb-3">
-             <X size={20} color="#E11D48" strokeWidth={2.5} />
-             <T.Title style={{ color: '#9F1239', fontSize: 18 }}>Reject (ไม่ผ่าน)</T.Title>
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <X size={18} color="#E11D48" strokeWidth={2.5} />
+            <T.Title style={{ color: '#9F1239', fontSize: 16, fontFamily: 'Sarabun_700Bold' }}>Reject (ไม่ผ่าน)</T.Title>
           </View>
-          <T.Body style={{ color: '#BE123C', lineHeight: 22 }}>คุณภาพไม่ถึงเกณฑ์มาตรฐาน หรือไม่ตรงกับหัวข้อของงาน</T.Body>
+          <T.Body style={{ color: '#BE123C', lineHeight: 22, fontFamily: 'Sarabun_400Regular' }}>คุณภาพไม่ถึงเกณฑ์มาตรฐาน หรือไม่ตรงกับหัวข้อของงาน</T.Body>
         </View>
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -394,37 +424,43 @@ function MenuCard({ icon: Icon, title, desc, onPress, color, bg }: any) {
     <TouchableOpacity 
       onPress={onPress}
       activeOpacity={0.7}
-      className="bg-white p-6 rounded-[32px] border border-slate-100 flex-row items-center justify-between shadow-sm"
+      className="bg-white p-5 rounded-[32px] border border-slate-100 flex-row items-center justify-between shadow-sm"
     >
       <View className="flex-row items-center gap-4 flex-1">
         <View 
-          className="w-16 h-16 rounded-[24px] items-center justify-center"
+          className="w-14 h-14 rounded-2xl items-center justify-center border border-slate-100 shrink-0"
           style={{ backgroundColor: bg }}
         >
-          <Icon size={28} color={color} strokeWidth={1.5} />
+          <Icon size={24} color={color} strokeWidth={2} />
         </View>
-        <View className="flex-1">
-          <T.Title className="text-[17px] mb-1">{title}</T.Title>
-          <T.Label className="text-slate-400 text-[13px]">{desc}</T.Label>
+        <View className="flex-1 min-w-0 pr-2">
+          <T.Title className="text-[16px] font-bold mb-0.5" style={{ fontFamily: 'Sarabun_700Bold' }}>{title}</T.Title>
+          <T.Label className="text-slate-400 text-[12px]" numberOfLines={1} style={{ fontFamily: 'Sarabun_400Regular' }}>{desc}</T.Label>
         </View>
       </View>
-      <ChevronRight size={20} color="#CBD5E1" />
+      <ChevronRight size={18} color="#CBD5E1" />
     </TouchableOpacity>
   );
 }
 
-function RubricCard({ index, title, pts, desc, highlight }: any) {
+function RubricCard({ index, title, pts, desc }: any) {
   return (
-    <View 
-      className={`bg-white p-6 rounded-[28px] border ${highlight ? 'border-green-200' : 'border-slate-100'} shadow-sm`}
+    <View
+      className="bg-white p-5 rounded-[28px] border border-slate-200/80 shadow-xs"
     >
-      <View className="flex-row justify-between items-start mb-4">
-        <T.Title className="text-[16px] flex-1 pr-4">{index}. {title}</T.Title>
-        <View className={`${highlight ? 'bg-green-600' : 'bg-slate-800'} px-3 py-1.5 rounded-xl`}>
-          <T.Label className="text-white text-[11px] font-bold">{pts} คะแนน</T.Label>
+      <View className="flex-row justify-between items-start mb-3 flex-wrap gap-2">
+        <T.Title className="text-[15px] font-bold flex-1 min-w-[170px] pr-2 text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>
+          {index}. {title}
+        </T.Title>
+        <View className="bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl shrink-0">
+          <T.Label className="text-emerald-700 text-[11px] font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>
+            {pts} คะแนน
+          </T.Label>
         </View>
       </View>
-      <T.Body className="text-slate-500 text-[13px] leading-relaxed">{desc}</T.Body>
+      <T.Body className="text-slate-500 text-[13px] leading-relaxed" style={{ fontFamily: 'Sarabun_400Regular' }}>
+        {desc}
+      </T.Body>
     </View>
   );
 }

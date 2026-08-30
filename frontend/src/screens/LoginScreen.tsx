@@ -58,13 +58,13 @@ export default function LoginScreen() {
           <View className="px-6">
             <View className="items-center mb-6">
               <View
-                className="w-16 h-16 bg-white items-center justify-center"
-                style={{ borderRadius: 18, borderWidth: 1, borderColor: Colors.stone100 }}
+                className="w-24 h-24 bg-white items-center justify-center shadow-md shadow-slate-200/60"
+                style={{ borderRadius: 28, borderWidth: 1.5, borderColor: '#E2E8F0', padding: 8 }}
               >
                 <Image
                   source={require('../../assets/bru-web-logo-en.png')}
                   resizeMode="contain"
-                  style={{ width: 44, height: 44 }}
+                  style={{ width: 68, height: 68 }}
                 />
               </View>
             </View>

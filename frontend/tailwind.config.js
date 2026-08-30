@@ -26,6 +26,8 @@ module.exports = {
       },
       fontFamily: {
         thai: ['Sarabun_400Regular'],
+        thaiMedium: ['Sarabun_500Medium'],
+        thaiSemiBold: ['Sarabun_600SemiBold'],
         thaiBold: ['Sarabun_700Bold'],
         en: ['Lato_400Regular'],
         enBold: ['Lato_700Bold'],

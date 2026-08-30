@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, TextProps, TextStyle } from 'react-native';
-import { Colors, Typography as Font } from '../theme/tokens';
+import { Text, TextProps, TextStyle, StyleSheet, Platform } from 'react-native';
+import { responsiveFontSize } from '../utils/responsive';
 
 type Variant =
   | 'display'
@@ -18,39 +18,61 @@ type Props = TextProps & {
 };
 
 export function T({ variant = 'body', color, style, children, ...rest }: Props) {
-  
-  // Force Sarabun based on variant
+  // Proportional Sarabun configuration with responsive scaling and generous line heights for Thai tone marks
   const getFontStyle = (v: Variant): TextStyle => {
     switch (v) {
       case 'display':
-        return { fontFamily: 'Sarabun_700Bold', fontSize: 24, lineHeight: 30 };
+        const displaySize = responsiveFontSize(23);
+        return { fontFamily: 'Sarabun_700Bold', fontSize: displaySize, lineHeight: Math.round(displaySize * 1.38) };
       case 'headline':
-        return { fontFamily: 'Sarabun_600SemiBold', fontSize: 18, lineHeight: 24 };
+        const headlineSize = responsiveFontSize(17);
+        return { fontFamily: 'Sarabun_600SemiBold', fontSize: headlineSize, lineHeight: Math.round(headlineSize * 1.44) };
       case 'title':
       case 'thaiTitle':
-        return { fontFamily: 'Sarabun_700Bold', fontSize: 16, lineHeight: 22 };
+        const titleSize = responsiveFontSize(15);
+        return { fontFamily: 'Sarabun_700Bold', fontSize: titleSize, lineHeight: Math.round(titleSize * 1.46) };
       case 'label':
-        return { fontFamily: 'Sarabun_500Medium', fontSize: 12, lineHeight: 16, letterSpacing: 0.5 };
+        const labelSize = responsiveFontSize(12);
+        return { fontFamily: 'Sarabun_600SemiBold', fontSize: labelSize, lineHeight: Math.round(labelSize * 1.45), letterSpacing: 0.2 };
       case 'body':
       case 'thaiBody':
       default:
-        return { fontFamily: 'Sarabun_400Regular', fontSize: 14, lineHeight: 20 };
+        const bodySize = responsiveFontSize(13.5);
+        return { fontFamily: 'Sarabun_400Regular', fontSize: bodySize, lineHeight: Math.round(bodySize * 1.52) };
     }
   };
 
   const fontStyle = getFontStyle(variant);
-  
-  // Final combined style: 
-  // 1. Variant defaults
-  // 2. Color (if provided as prop)
-  // 3. Style (from props/className)
+  const flattened = StyleSheet.flatten(style) || {};
+
+  // Intelligent mapping of weight to Sarabun font variants
+  let chosenFontFamily = fontStyle.fontFamily;
+  if (flattened.fontFamily && flattened.fontFamily.includes('Sarabun')) {
+    chosenFontFamily = flattened.fontFamily;
+  } else if (
+    flattened.fontWeight === 'bold' ||
+    flattened.fontWeight === '700' ||
+    flattened.fontWeight === '800' ||
+    flattened.fontWeight === '900'
+  ) {
+    chosenFontFamily = 'Sarabun_700Bold';
+  } else if (flattened.fontWeight === '600') {
+    chosenFontFamily = 'Sarabun_600SemiBold';
+  } else if (flattened.fontWeight === '500') {
+    chosenFontFamily = 'Sarabun_500Medium';
+  }
+
   const finalStyle: TextStyle = {
     ...fontStyle,
+    ...flattened,
+    fontFamily: chosenFontFamily,
+    // On Android, remove numeric/string fontWeight when custom font is set to prevent Roboto fallback
+    ...(Platform.OS === 'android' ? { fontWeight: undefined } : {}),
     ...(color ? { color } : {}),
   };
 
   return (
-    <Text {...rest} style={[finalStyle, style]}>
+    <Text {...rest} style={finalStyle}>
       {children}
     </Text>
   );

@@ -3,7 +3,6 @@ import { View, TouchableOpacity, Alert, ActivityIndicator, ScrollView, Platform,
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Lock, ChevronRight, CheckCircle2, Award, Menu, Bell, FileText, Clock, ListChecks, Flame, Zap, RefreshCw, Cast } from 'lucide-react-native';
-import Animated, { FadeInDown, FadeInUp, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotificationCount } from '../contexts/NotificationContext';
 import { evaluatorService } from '../services/evaluatorService';
@@ -45,7 +44,7 @@ export default function HubScreen() {
     profile?.title,
     profile?.first_name_th,
     profile?.last_name_th,
-  ].filter(Boolean).join(' ') || session?.user?.email?.split('@')[0] || 'ผู้ประเมิน';
+  ].filter(Boolean).join(' ') || profile?.name || session?.user?.email?.split('@')[0] || 'ผู้ประเมิน';
 
   const handlePhase2Press = () => {
     if (canEvaluatePhase2) {
@@ -56,37 +55,40 @@ export default function HubScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.paper }} edges={['top']}>
       {/* App Bar */}
-      <View className="bg-white pt-4 pb-4 px-6 shadow-sm border-b border-stone-100 flex-row justify-between items-center z-30">
-        <View className="flex-row items-center gap-3">
+      <View className="bg-white pt-3.5 pb-3.5 px-4 sm:px-6 shadow-xs border-b border-slate-100 flex-row justify-between items-center z-30">
+        <View className="flex-row items-center gap-2.5 flex-1 min-w-0 pr-3">
           <TouchableOpacity
             onPress={() => navigation.dispatch(DrawerActions.toggleDrawer())}
             className="p-2 -ml-2 rounded-full"
           >
-            <Menu size={24} color={Colors.stone500} />
+            <Menu size={22} color={Colors.stone500} />
           </TouchableOpacity>
-          <View>
-            <T.ThaiHeadline className="text-lg text-slate-800">ยินดีต้อนรับ {displayName}</T.ThaiHeadline>
+          <View className="flex-1 min-w-0">
+            <T.Label className="text-[10px] text-slate-400 font-medium leading-none mb-0.5">ยินดีต้อนรับ</T.Label>
+            <T.Headline className="text-[14px] sm:text-base text-slate-800 font-bold leading-tight" numberOfLines={1}>
+              {displayName}
+            </T.Headline>
           </View>
         </View>
         <TouchableOpacity
           onPress={() => navigation.navigate('Notifications')}
-          className="w-10 h-10 rounded-full bg-stone-50 border border-stone-100 flex items-center justify-center relative"
+          className="w-10 h-10 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center relative shrink-0"
         >
-          <Bell size={20} color={Colors.stone500} />
+          <Bell size={19} color={Colors.stone500} />
           {unreadCount > 0 && (
             <View className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full" />
           )}
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
 
         {isLoading ? (
           <View className="my-20 flex items-center justify-center">
             <ActivityIndicator size="large" color={Colors.accent} />
           </View>
         ) : (
-          <Animated.View entering={FadeInDown.duration(600)} className="space-y-12">
+          <View className="space-y-12">
 
             {/* ================================== */}
             {/* STATS OVERVIEW CARDS               */}
@@ -130,54 +132,45 @@ export default function HubScreen() {
               <T.Label className="text-[12px] text-slate-400 uppercase tracking-[3px] mb-6">ภารกิจการประเมิน (Assessment Tasks)</T.Label>
 
               {/* PHASE 1 CARD */}
-              <Pressable onPress={() => navigation.navigate('Phase1Assignments')} className="mb-6">
-                {({ pressed }) => (
-                  <Animated.View
-                    entering={FadeInUp.delay(90).duration(420)}
-                    style={{ transform: [{ scale: pressed ? 0.985 : 1 }] }}
+              <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Phase1Assignments')} className="mb-6">
+                <LinearGradient
+                  colors={[Colors.primary, Colors.accent]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  className="rounded-[32px] p-8 relative overflow-hidden shadow-lg shadow-green-200"
+                  style={{
+                    borderWidth: 1,
+                    borderColor: Colors.primaryBorder,
+                  }}
+                >
+                  <View className="absolute -right-12 -top-12 w-56 h-56 bg-white/10 rounded-full" />
+                  <View className="absolute -left-16 -bottom-20 w-72 h-72 bg-white/10 rounded-full" />
+
+                  <View className="flex-row justify-between items-start relative z-10 mb-10">
+                    <View className="flex-1 pr-6">
+                      <T.Headline className="text-xl text-white mb-2">PHASE 1 : ABSTRACT TRIAGE</T.Headline>
+                      <T.ThaiBody className="text-[14px] text-white/90 leading-relaxed">
+                        พิจารณาความเหมาะสมเบื้องต้นและโครงสร้างทางเทคนิคของบทความ
+                      </T.ThaiBody>
+                    </View>
+                    <View className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center border border-white/20">
+                      <CheckCircle2 size={28} color="white" />
+                    </View>
+                  </View>
+
+                  <View
+                    className="w-full px-6 py-4 rounded-2xl flex-row items-center justify-between relative z-10"
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.92)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255,255,255,0.75)',
+                    }}
                   >
-                    <LinearGradient
-                      colors={[Colors.primary, Colors.accent]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      className="rounded-[32px] p-8 relative overflow-hidden shadow-lg shadow-green-200"
-                      style={{
-                        borderWidth: 1,
-                        borderColor: Colors.primaryBorder,
-                      }}
-                    >
-                      <View className="absolute -right-12 -top-12 w-56 h-56 bg-white/10 rounded-full" />
-                      <View className="absolute -left-16 -bottom-20 w-72 h-72 bg-white/10 rounded-full" />
-
-                      <View className="flex-row justify-between items-start relative z-10 mb-10">
-                        <View className="flex-1 pr-6">
-                          <T.Headline className="text-xl text-white mb-2">PHASE 1 : ABSTRACT TRIAGE</T.Headline>
-                          <T.ThaiBody className="text-[14px] text-white/90 leading-relaxed">
-                            พิจารณาความเหมาะสมเบื้องต้นและโครงสร้างทางเทคนิคของบทความ
-                          </T.ThaiBody>
-                        </View>
-                        <Animated.View entering={ZoomIn.duration(320)} exiting={ZoomOut.duration(200)}>
-                          <View className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center border border-white/20">
-                            <CheckCircle2 size={28} color="white" />
-                          </View>
-                        </Animated.View>
-                      </View>
-
-                      <View
-                        className="w-full px-6 py-4 rounded-2xl flex-row items-center justify-between relative z-10"
-                        style={{
-                          backgroundColor: 'rgba(255,255,255,0.92)',
-                          borderWidth: 1,
-                          borderColor: 'rgba(255,255,255,0.75)',
-                        }}
-                      >
-                        <T.ThaiTitle style={{ color: Colors.ink }}>เข้าสู่รายการประเมิน</T.ThaiTitle>
-                        <ChevronRight size={18} color={Colors.stone500} />
-                      </View>
-                    </LinearGradient>
-                  </Animated.View>
-                )}
-              </Pressable>
+                    <T.ThaiTitle style={{ color: Colors.ink }}>เข้าสู่รายการประเมิน</T.ThaiTitle>
+                    <ChevronRight size={18} color={Colors.stone500} />
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
 
               {/* PHASE 2 CARD */}
               {!canEvaluatePhase2 ? (
@@ -236,7 +229,7 @@ export default function HubScreen() {
 
             <View className="h-px bg-slate-100 w-full" />
 
-          </Animated.View>
+          </View>
         )}
 
       </ScrollView>

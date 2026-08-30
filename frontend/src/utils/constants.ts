@@ -1,10 +1,8 @@
-// คำนำหน้าชื่อ ภาษาไทย (ทั่วไป + แพทย์ + วิชาการ)
+// คำนำหน้าชื่อ ภาษาไทย (ทั่วไป + แพทย์ + วิชาการ + วิชาชีพ)
 export const PREFIXES_TH = [
   'นาย',
   'นาง',
   'นางสาว',
-  'นพ.',
-  'พญ.',
   'ดร.',
   'ผศ.',
   'ผศ.ดร.',
@@ -12,6 +10,21 @@ export const PREFIXES_TH = [
   'รศ.ดร.',
   'ศ.',
   'ศ.ดร.',
+  'ศ.เกียรติคุณ',
+  'ศ.เกียรติคุณ ดร.',
+  'นพ.',
+  'พญ.',
+  'ทพ.',
+  'ทพญ.',
+  'ภก.',
+  'ภญ.',
+  'สพ.ญ.',
+  'น.สพ.',
+  'ว่าที่ ร.ต.',
+  'ว่าที่ ร.ต. ดร.',
+  'ว่าที่ ร.ต. หญิง',
+  'อาจารย์',
+  'อาจารย์ ดร.',
 ];
 
 // คำนำหน้าชื่อ ภาษาอังกฤษ
@@ -26,6 +39,12 @@ export const PREFIXES_EN = [
   'Assoc.Prof.Dr.',
   'Prof.',
   'Prof.Dr.',
+  'Prof.Emeritus',
+  'Prof.Emeritus Dr.',
+  'Lect.',
+  'Lect.Dr.',
+  'MD',
+  'Pharm.',
 ];
 
 // รวม (ไทย+อังกฤษ)
@@ -200,3 +219,42 @@ export const THAI_UNIVERSITIES = [
   'สถาบันการพยาบาลศรีสวรินทิรา สภากาชาดไทย',
   'Asian Institute of Technology (AIT)',
 ];
+
+// ============================================================
+// Dynamic Evaluation Criteria Config
+// ============================================================
+export const DEFAULT_PHASE1_CRITERIA = [
+  { id: 'sig', key: 'sig', label: 'ความสำคัญของปัญหา', max_score: 10, desc: 'ระบุปัญหาและวัตถุประสงค์ชัดเจน มีการทบทวนวรรณกรรมที่เกี่ยวข้องเพียงพอ' },
+  { id: 'meth', key: 'meth', label: 'ระเบียบวิธีวิจัย', max_score: 30, desc: 'การออกแบบการทดลองถูกต้อง เลือกใช้เครื่องมือเหมาะสมตามหลักวิชาการ' },
+  { id: 'res', key: 'res', label: 'ผลการทดลองและสรุปผล', max_score: 40, desc: 'ผลการทดลองตอบโจทย์วัตถุประสงค์ การอภิปรายผลสมเหตุสมผล' },
+  { id: 'cla', key: 'cla', label: 'การเขียนและการอ้างอิง', max_score: 20, desc: 'ใช้ภาษาถูกต้องตามหลักวิชาการ รูปแบบอ้างอิงถูกต้องตามมาตรฐาน' },
+];
+
+export const DEFAULT_PHASE2_CRITERIA = [
+  { id: 'creativity', key: 'creativity', label: 'ความคิดสร้างสรรค์', max_score: 20, desc: 'ความใหม่ของงานวิจัย การนำเสนอแนวคิดหรือนวัตกรรมที่น่าสนใจ' },
+  { id: 'methodology', key: 'methodology', label: 'วิธีดำเนินการวิจัย', max_score: 20, desc: 'ความเหมาะสมของเครื่องมือ วิธีการทดลอง และความน่าเชื่อถือ' },
+  { id: 'usefulness', key: 'usefulness', label: 'ประโยชน์ที่ได้รับ', max_score: 20, desc: 'การนำไปใช้ประโยชน์ได้จริง การต่อยอดเชิงวิชาการ/เศรษฐกิจ/สังคม' },
+  { id: 'paper', key: 'paper', label: 'คุณภาพบทความวิจัย', max_score: 20, desc: 'ความสมบูรณ์ของเนื้อหา รูปแบบการจัดพิมพ์ การใช้ภาษา' },
+  { id: 'presentation', key: 'presentation', label: 'การนำเสนอ/ตอบคำถาม', max_score: 20, desc: 'ทักษะการนำเสนอ ความชัดเจน การรักษาเวลา และการตอบคำถาม' },
+];
+
+export function normalizeEvaluationCriteria(config: any) {
+  const mapItems = (arr: any[], fallback: any[]) => {
+    if (Array.isArray(arr) && arr.length > 0) {
+      return arr.map((item: any, idx: number) => ({
+        id: item.id || item.key || `crit_${idx + 1}`,
+        key: item.key || item.id || `crit_${idx + 1}`,
+        label: item.label || item.name_th || item.title || `เกณฑ์ที่ ${idx + 1}`,
+        max_score: typeof item.max_score === 'number' ? item.max_score : (Number(item.max_score || item.max || item.p || 0)),
+        desc: item.desc || item.description_th || item.d || '',
+      }));
+    }
+    return fallback;
+  };
+
+  return {
+    phase1: mapItems(config?.phase1, DEFAULT_PHASE1_CRITERIA),
+    phase2: mapItems(config?.phase2, DEFAULT_PHASE2_CRITERIA),
+  };
+}
+

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator, Platform, Modal } from 'react-native';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarChart3, ChevronRight, Menu, Filter, X, RotateCcw, CheckCircle2, Layers } from 'lucide-react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
 import { evaluatorService } from '../services/evaluatorService';
 import { useAuth } from '../contexts/AuthContext';
 import { Colors, Radius, Space } from '../theme/tokens';
@@ -105,12 +105,11 @@ export default function StatisticsScreen() {
   };
 
   return (
-    <View className="flex-1" style={{ backgroundColor: Colors.paper }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }} edges={['top']}>
       {/* Filter Modal */}
       <Modal visible={showFilterModal} transparent animationType="fade" onRequestClose={() => setShowFilterModal(false)}>
         <View className="flex-1 bg-black/60 items-center justify-center px-6" style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}>
-          <Animated.View
-            entering={FadeInUp.duration(300)}
+          <View
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: 32,
@@ -219,7 +218,7 @@ export default function StatisticsScreen() {
                 <T.Title style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>นำไปใช้</T.Title>
               </TouchableOpacity>
             </View>
-          </Animated.View>
+          </View>
         </View>
       </Modal>
 
@@ -243,10 +242,14 @@ export default function StatisticsScreen() {
           <ActivityIndicator size="large" color={Colors.accent} />
         </View>
       ) : (
-        <ScrollView style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} contentContainerStyle={{ padding: Space.md, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <ScrollView 
+          style={Platform.OS === 'web' ? ({ flex: 1, overflowY: 'auto' } as any) : { flex: 1 }} 
+          contentContainerStyle={{ padding: 24, paddingBottom: 140 }} 
+          showsVerticalScrollIndicator={false}
+        >
           {/* Active Filter Indicator */}
           {hasActiveFilters && (
-            <View className="flex-row items-center justify-between mb-4 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
+            <View className="flex-row items-center justify-between mb-5 bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100">
               <T.ThaiBody className="text-xs text-emerald-800 font-medium">
                 {filterPhase !== 'all' ? `แสดง${filterPhase === 'phase1' ? 'เฉพาะ Phase 1' : 'เฉพาะ Phase 2'}` : 'กรองการแสดงผล'} · {topLimit === 0 ? 'แสดงอันดับทั้งหมด' : `Top ${topLimit}`}
               </T.ThaiBody>
@@ -257,7 +260,7 @@ export default function StatisticsScreen() {
             </View>
           )}
 
-          <View className="space-y-6">
+          <View style={{ gap: 20 }}>
             {(filterPhase === 'all' || filterPhase === 'phase1') && (
               <PhaseStatCard 
                 title="Phase 1: PDF Review" 
@@ -282,32 +285,31 @@ export default function StatisticsScreen() {
           </View>
 
           {(filterPhase === 'all' || filterPhase === 'phase1') && (
-            <View className="mt-6">
+            <View className="mt-8">
               <SectionHeader titleTh="ข้อมูลสำคัญ" titleEn="Highlights" />
               <View
-                className="p-5 shadow-lg shadow-green-100"
+                className="p-6 shadow-sm shadow-emerald-100/50"
                 style={{
-                  backgroundColor: Colors.primarySoft,
-                  borderRadius: Radius.hero,
+                  backgroundColor: '#F0FDF4',
+                  borderRadius: 32,
                   borderWidth: 1,
-                  borderColor: Colors.primaryBorder,
+                  borderColor: '#DCFCE7',
                 }}
               >
                 <View className="flex-row items-center justify-between">
                   <View className="flex-1 pr-4">
-                    <T.Title style={{ color: Colors.ink }}>ใกล้ถึงกำหนดส่ง (Phase 1)</T.Title>
-                    <T.Body style={{ color: Colors.stone500, marginTop: 4 }}>
+                    <T.Title style={{ color: '#065F46', fontFamily: 'Sarabun_700Bold' }}>ใกล้ถึงกำหนดส่ง (Phase 1)</T.Title>
+                    <T.Body style={{ color: '#047857', marginTop: 4, fontFamily: 'Sarabun_400Regular' }}>
                       {upcoming ? `รหัส ${upcoming.code} · ${upcoming.deadline}` : 'ยังไม่พบงานที่มีวันครบกำหนด'}
                     </T.Body>
                   </View>
                   <TouchableOpacity
                     onPress={() => navigation.navigate('Phase1Assignments')}
                     activeOpacity={0.85}
-                    className="px-4 py-3 rounded-2xl flex-row items-center gap-2"
-                    style={{ backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.primaryBorder }}
+                    className="px-4 py-2.5 rounded-2xl flex-row items-center gap-1.5 bg-white border border-emerald-200 shadow-xs"
                   >
-                    <T.Label style={{ color: Colors.ink }}>ดูงาน</T.Label>
-                    <ChevronRight size={16} color={Colors.stone500} />
+                    <T.Label style={{ color: '#065F46', fontFamily: 'Sarabun_700Bold' }}>ดูงาน</T.Label>
+                    <ChevronRight size={14} color="#059669" />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -315,54 +317,47 @@ export default function StatisticsScreen() {
           )}
 
           {canEvaluatePhase2 && (filterPhase === 'all' || filterPhase === 'phase2') && (
-            <View className="mt-6">
+            <View className="mt-8">
               <SectionHeader titleTh="สรุป Phase 2" titleEn="Phase 2 snapshot" />
               <View
-                className="p-5"
+                className="p-6 bg-white shadow-sm shadow-slate-200/50"
                 style={{
-                  backgroundColor: Colors.paper,
-                  borderRadius: Radius.hero,
+                  borderRadius: 32,
                   borderWidth: 1,
-                  borderColor: Colors.stone100,
+                  borderColor: '#F1F5F9',
                 }}
               >
-                <T.Title style={{ color: Colors.ink }}>
+                <T.Title className="text-slate-800" style={{ fontFamily: 'Sarabun_700Bold' }}>
                   คะแนนล่าสุด {topLimit === 0 ? '(ทั้งหมด)' : `(Top ${topLimit})`}
                 </T.Title>
-                <T.Body style={{ color: Colors.stone500, marginTop: 4 }}>แสดงเฉพาะงานที่ส่งคะแนนแล้ว</T.Body>
+                <T.Body className="text-slate-400 text-xs mt-1" style={{ fontFamily: 'Sarabun_400Regular' }}>แสดงเฉพาะงานที่ส่งคะแนนแล้ว</T.Body>
 
                 {displayedPhase2Scores.length === 0 ? (
-                  <View className="mt-4">
-                    <T.Body style={{ color: Colors.stone500 }}>ยังไม่มีคะแนน Phase 2 ที่บันทึกไว้</T.Body>
+                  <View className="mt-6 py-6 items-center justify-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                    <T.Body className="text-slate-400 text-xs" style={{ fontFamily: 'Sarabun_400Regular' }}>ยังไม่มีคะแนน Phase 2 ที่บันทึกไว้</T.Body>
                   </View>
                 ) : (
                   <View className="mt-4">
                     {displayedPhase2Scores.map((r, idx) => (
                       <View
                         key={`${r.code}-${idx}`}
-                        className="flex-row items-center justify-between py-3"
-                        style={{ borderTopWidth: idx === 0 ? 0 : 1, borderTopColor: Colors.stone100 }}
+                        className="flex-row items-center justify-between py-3.5"
+                        style={{ borderTopWidth: idx === 0 ? 0 : 1, borderTopColor: '#F8FAFC' }}
                       >
                         <View className="flex-row items-center gap-3">
                           <View
-                            className="w-10 h-10 items-center justify-center"
-                            style={{
-                              backgroundColor: Colors.stone50,
-                              borderRadius: Radius.calm,
-                              borderWidth: 1,
-                              borderColor: Colors.stone100,
-                            }}
+                            className="w-9 h-9 items-center justify-center bg-slate-50 rounded-xl border border-slate-100"
                           >
-                            <T.Title style={{ color: Colors.ink }}>{idx + 1}</T.Title>
+                            <T.Title className="text-slate-700 text-sm" style={{ fontFamily: 'Sarabun_700Bold' }}>{idx + 1}</T.Title>
                           </View>
                           <View>
-                            <T.Title style={{ color: Colors.ink }}>{r.code}</T.Title>
-                            <T.Body style={{ color: Colors.stone500 }}>คะแนนรวม</T.Body>
+                            <T.Title className="text-slate-800 text-sm" style={{ fontFamily: 'Sarabun_700Bold' }}>{r.code}</T.Title>
+                            <T.Body className="text-slate-400 text-xs" style={{ fontFamily: 'Sarabun_400Regular' }}>คะแนนรวม</T.Body>
                           </View>
                         </View>
                         <View className="items-end">
-                          <T.Title style={{ color: Colors.ink }}>{r.score}</T.Title>
-                          <T.Body style={{ color: Colors.stone500 }}>/ 100</T.Body>
+                          <T.Headline className="text-emerald-600 text-base" style={{ fontFamily: 'Sarabun_700Bold' }}>{r.score}</T.Headline>
+                          <T.Label className="text-slate-400 text-[10px]">/ 100</T.Label>
                         </View>
                       </View>
                     ))}
@@ -370,62 +365,55 @@ export default function StatisticsScreen() {
                 )}
 
                 <TouchableOpacity
-                  className="mt-4 flex-row items-center justify-between px-4 py-4"
-                  style={{
-                    backgroundColor: Colors.primarySoft,
-                    borderRadius: Radius.calm,
-                    borderWidth: 1,
-                    borderColor: Colors.primaryBorder,
-                  }}
+                  className="mt-5 flex-row items-center justify-between px-5 py-4 bg-emerald-50 rounded-2xl border border-emerald-100"
                   activeOpacity={0.8}
                   onPress={() => navigation.navigate('Phase2Assignments')}
                 >
                   <View className="flex-row items-center gap-3">
-                    <BarChart3 size={18} color={Colors.accent} />
-                    <T.Title style={{ color: Colors.ink }}>ไปยังงาน Phase 2</T.Title>
+                    <BarChart3 size={18} color="#059669" />
+                    <T.Title className="text-emerald-800 font-bold" style={{ fontFamily: 'Sarabun_700Bold' }}>ไปยังงาน Phase 2</T.Title>
                   </View>
-                  <ChevronRight size={18} color={Colors.stone500} />
+                  <ChevronRight size={18} color="#059669" />
                 </TouchableOpacity>
               </View>
             </View>
           )}
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
 function PhaseStatCard({ title, subtitle, stats, rate, icon, color }: any) {
   return (
     <View
-      className="p-6 shadow-sm shadow-slate-200"
+      className="bg-white p-6 shadow-sm shadow-slate-200/50"
       style={{
-        backgroundColor: 'white',
-        borderRadius: Radius.hero,
+        borderRadius: 32,
         borderWidth: 1,
         borderColor: '#F1F5F9',
       }}
     >
-      <View className="flex-row items-center justify-between mb-6">
-        <View className="flex-row items-center gap-4">
+      <View className="flex-row items-center justify-between mb-5">
+        <View className="flex-row items-center gap-3.5 flex-1 pr-2">
           <View
             className="w-12 h-12 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: `${color}10`, borderWidth: 1, borderColor: `${color}20` }}
+            style={{ backgroundColor: `${color}15`, borderWidth: 1, borderColor: `${color}25` }}
           >
             {icon}
           </View>
-          <View>
-            <T.Title className="text-slate-800">{title}</T.Title>
-            <T.Body className="text-slate-400 text-xs">{subtitle}</T.Body>
+          <View className="flex-1">
+            <T.Title className="text-slate-800 text-[16px]" style={{ fontFamily: 'Sarabun_700Bold' }} numberOfLines={1}>{title}</T.Title>
+            <T.Body className="text-slate-400 text-xs mt-0.5" style={{ fontFamily: 'Sarabun_400Regular' }} numberOfLines={1}>{subtitle}</T.Body>
           </View>
         </View>
-        <View className="items-end">
-          <T.Headline style={{ color }}>{rate}%</T.Headline>
-          <T.Label className="text-slate-400">PROGRESS</T.Label>
+        <View className="items-end pl-2">
+          <T.Headline style={{ color, fontFamily: 'Sarabun_700Bold', fontSize: 20 }}>{rate}%</T.Headline>
+          <T.Label className="text-slate-400 text-[10px] tracking-wider uppercase">PROGRESS</T.Label>
         </View>
       </View>
 
-      <View className="flex-row gap-4">
+      <View className="flex-row gap-2.5">
         <StatPill label="ทั้งหมด" value={stats.total} tone="neutral" />
         <StatPill label="เสร็จแล้ว" value={stats.completed} tone="success" />
         <StatPill label="ค้างอยู่" value={stats.pending} tone="warning" />
@@ -436,9 +424,9 @@ function PhaseStatCard({ title, subtitle, stats, rate, icon, color }: any) {
 
 function SectionHeader({ titleTh, titleEn }: { titleTh: string; titleEn: string }) {
   return (
-    <View className="mb-4 px-1 mt-2">
-      <T.ThaiTitle className="text-slate-800">{titleTh}</T.ThaiTitle>
-      <T.Label className="text-slate-400">{titleEn}</T.Label>
+    <View className="mb-3 px-1">
+      <T.ThaiTitle className="text-slate-800 text-base" style={{ fontFamily: 'Sarabun_700Bold' }}>{titleTh}</T.ThaiTitle>
+      <T.Label className="text-slate-400 text-[11px] uppercase tracking-wider">{titleEn}</T.Label>
     </View>
   );
 }
@@ -447,22 +435,24 @@ function StatPill({ label, value, tone }: { label: string; value: number; tone: 
   const bg =
     tone === 'success' ? '#F0FDF4' : tone === 'warning' ? '#FFF7ED' : '#F8FAFC';
   const border =
-    tone === 'success' ? '#DCFCE7' : tone === 'warning' ? '#FFEDD5' : '#F1F5F9';
+    tone === 'success' ? '#DCFCE7' : tone === 'warning' ? '#FFEDD5' : '#E2E8F0';
   const ink =
-    tone === 'success' ? '#16A34A' : tone === 'warning' ? '#EA580C' : '#475569';
+    tone === 'success' ? '#16A34A' : tone === 'warning' ? '#EA580C' : '#334155';
 
   return (
     <View
-      className="flex-1 px-4 py-4"
+      className="flex-1 items-center justify-center"
       style={{
         backgroundColor: bg,
-        borderRadius: 20,
+        borderRadius: 18,
         borderWidth: 1,
         borderColor: border,
+        paddingVertical: 12,
+        paddingHorizontal: 4,
       }}
     >
-      <T.Headline style={{ color: ink, fontSize: 18 }}>{value}</T.Headline>
-      <T.Label className="text-slate-400 mt-1">{label}</T.Label>
+      <T.Headline style={{ color: ink, fontSize: 18, fontFamily: 'Sarabun_700Bold' }}>{value}</T.Headline>
+      <T.Label className="text-slate-500 text-[11px] mt-1 text-center" style={{ fontFamily: 'Sarabun_500Medium' }} numberOfLines={1}>{label}</T.Label>
     </View>
   );
 }

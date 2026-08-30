@@ -12,7 +12,7 @@ type HeaderAction = {
 export function AppHeader({
   title,
   subtitle,
-  logoSource, // Kept in props for compatibility but ignored in UI
+  logoSource, // Kept in props for compatibility
   leftAction,
   rightAction,
 }: {
@@ -26,22 +26,22 @@ export function AppHeader({
   const RightIcon = rightAction?.icon;
 
   return (
-    <View className="bg-white pt-4 pb-6 px-8 border-b border-slate-50 flex-row items-center z-30 shadow-sm shadow-slate-50">
+    <View className="bg-white pt-3.5 pb-4 px-4 sm:px-6 border-b border-slate-100 flex-row items-center z-30 shadow-xs">
       <TouchableOpacity
         onPress={leftAction.onPress}
         activeOpacity={0.7}
-        className="w-12 h-12 items-center justify-center rounded-full bg-white shadow-md shadow-slate-200 border border-slate-50"
+        className="w-10 h-10 sm:w-11 sm:h-11 items-center justify-center rounded-full bg-slate-50 border border-slate-200/80 shrink-0"
         accessibilityLabel={leftAction.accessibilityLabel}
       >
-        <LeftIcon size={24} color="#64748B" />
+        <LeftIcon size={20} color="#475569" />
       </TouchableOpacity>
 
-      <View className="ml-6 flex-1">
-        <T.Display className="text-lg text-slate-800">
+      <View className="mx-3.5 flex-1 min-w-0">
+        <T.Headline className="text-slate-800 text-[16px] sm:text-[17px] font-bold" numberOfLines={1}>
           {title}
-        </T.Display>
+        </T.Headline>
         {subtitle ? (
-          <T.Label className="text-[#94A3B8] uppercase tracking-wider" style={{ textTransform: 'uppercase', marginTop: 2 }}>
+          <T.Label className="text-slate-400 text-[11px] sm:text-xs uppercase tracking-wider mt-0.5" numberOfLines={1}>
             {subtitle}
           </T.Label>
         ) : null}
@@ -51,13 +51,17 @@ export function AppHeader({
         <TouchableOpacity
           onPress={rightAction.onPress}
           activeOpacity={0.7}
-          className={RightIcon ? "w-12 h-12 rounded-full bg-white items-center justify-center shadow-md shadow-slate-200 border border-slate-50" : "px-4 py-2 bg-green-50 rounded-2xl border border-green-100"}
+          className={
+            RightIcon 
+              ? "w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-50 border border-slate-200/80 items-center justify-center shrink-0" 
+              : "px-3 py-1.5 bg-emerald-50 rounded-xl border border-emerald-200 shrink-0"
+          }
           accessibilityLabel={rightAction.accessibilityLabel}
         >
           {RightIcon ? (
-            <RightIcon size={24} color="#64748B" />
+            <RightIcon size={20} color="#475569" />
           ) : (
-            <T.Label className="text-green-600 font-bold text-[12px]">
+            <T.Label className="text-emerald-700 font-bold text-xs">
               {rightAction.label || 'Action'}
             </T.Label>
           )}

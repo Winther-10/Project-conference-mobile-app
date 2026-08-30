@@ -10,7 +10,8 @@ export type RootStackParamList = {
   Statistics: undefined;
   Phase1Assignments: undefined;
   Phase2Assignments: undefined;
-  ReviewPhase1: { paperId?: string } | undefined;
+  ReviewPhase1: { paperId?: string; assignmentId?: string; title?: string; pdfUrl?: string; docxUrl?: string; readOnly?: boolean; authorName?: string; authorUni?: string } | undefined;
+  EvaluationFormPhase1: { paperId?: string; assignmentId?: string; title?: string; pdfUrl?: string; docxUrl?: string; readOnly?: boolean; authorName?: string; authorUni?: string } | undefined;
   ReviewPhase2: { paperId?: string } | undefined;
   Success: undefined;
 };
