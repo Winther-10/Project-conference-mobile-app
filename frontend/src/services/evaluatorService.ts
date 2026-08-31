@@ -507,20 +507,39 @@ export const evaluatorService = {
    * Real-time Listener on review_assignments for dynamic updates without refreshing
    */
   listenToAssignmentChanges: (userId: string, onUpdate: (payload: any) => void) => {
-    const subscription = supabase
-      .channel(`public:review_assignments:${userId}`)
-      .on('postgres_changes',
+    try {
+      const channelId = `assignments_${userId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const channel = supabase.channel(channelId);
+      
+      channel.on('postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'review_assignments',
           filter: `reviewer_id=eq.${userId}`
         },
-        (payload) => onUpdate(payload.new || payload.old)
-      )
-      .subscribe();
+        (payload) => {
+          try {
+            onUpdate(payload.new || payload.old);
+          } catch (e) {
+            console.warn('Error handling assignment update callback:', e);
+          }
+        }
+      ).subscribe();
 
-    return subscription;
+      return {
+        unsubscribe: () => {
+          try {
+            supabase.removeChannel(channel);
+          } catch (e) {
+            console.warn('Error removing assignment channel:', e);
+          }
+        }
+      };
+    } catch (err) {
+      console.warn('Failed to subscribe to assignment changes:', err);
+      return { unsubscribe: () => {} };
+    }
   },
 
   updateProfile: async (userId: string, updates: {

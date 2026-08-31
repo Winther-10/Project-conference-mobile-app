@@ -146,16 +146,24 @@ export const notificationService = {
     onInsert: (payload: any) => void,
     onDelete: (id: string) => void
   ) => {
-    const subscription = supabase
-      .channel(`public:notifications:${userId}`)
-      .on('postgres_changes',
+    try {
+      const channelId = `notifications_${userId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const channel = supabase.channel(channelId);
+      
+      channel.on('postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
           filter: `user_id=eq.${userId}`
         },
-        (payload) => onInsert(payload.new)
+        (payload) => {
+          try {
+            onInsert(payload.new);
+          } catch (e) {
+            console.warn('Error handling notification insert callback:', e);
+          }
+        }
       )
       .on('postgres_changes',
         {
@@ -165,14 +173,30 @@ export const notificationService = {
           filter: `user_id=eq.${userId}`
         },
         (payload) => {
-          if (payload.old && payload.old.id) {
-            onDelete(payload.old.id);
+          try {
+            if (payload.old && payload.old.id) {
+              onDelete(payload.old.id);
+            }
+          } catch (e) {
+            console.warn('Error handling notification delete callback:', e);
           }
         }
       )
       .subscribe();
 
-    return subscription;
+      return {
+        unsubscribe: () => {
+          try {
+            supabase.removeChannel(channel);
+          } catch (e) {
+            console.warn('Error removing notification channel:', e);
+          }
+        }
+      };
+    } catch (err) {
+      console.warn('Failed to subscribe to notification changes:', err);
+      return { unsubscribe: () => {} };
+    }
   },
 
   /**
