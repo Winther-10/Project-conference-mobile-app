@@ -16,6 +16,7 @@ import { evaluatorService } from '../services/evaluatorService';
 import { T } from '../components/Typography';
 import { Colors } from '../theme/tokens';
 import { AppHeader } from '../components/AppHeader';
+import { supabase } from '../lib/supabase';
 
 export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
@@ -121,11 +122,21 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
 
         setScores(loadedScores);
         setCriteriaComments(loadedComments);
-        setDecision(data.decision || '');
+        const rawDec = data.decision || '';
+        const mappedDec = (rawDec === 'minor_revision' || rawDec === 'major_revision') ? 'revision' : rawDec;
+        setDecision(mappedDec);
         setGeneralComment(data.comments_to_author || '');
         setAdminComment(data.comments_to_admin || '');
-        if (data.feedback_file_url) {
-          setExistingFeedbackUrl(data.feedback_file_url);
+        const rawFeedback = data.feedback_file_url || (data as any).feedback_url;
+        if (rawFeedback) {
+          let resolved = String(rawFeedback).trim();
+          if (!resolved.startsWith('http://') && !resolved.startsWith('https://')) {
+            const bucket = resolved.startsWith('feedback/') ? 'feedback_files' : 'papers';
+            const cleanPath = resolved.replace(/^(feedback_files\/|papers\/)/, '');
+            const { data: pubData } = supabase.storage.from(bucket).getPublicUrl(cleanPath);
+            resolved = pubData?.publicUrl || resolved;
+          }
+          setExistingFeedbackUrl(resolved);
         }
       }
     } catch (e) {
@@ -199,8 +210,10 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
       if (feedbackFile) {
         try {
           feedbackUrl = await evaluatorService.uploadFeedbackFile(assignmentId, feedbackFile);
-        } catch (upErr) {
-          console.warn('Feedback file upload failed, continue submitting:', upErr);
+        } catch (upErr: any) {
+          console.error('Feedback file upload failed:', upErr);
+          Alert.alert('อัปโหลดไฟล์ไม่สำเร็จ', 'ไม่สามารถอัปโหลดไฟล์ข้อเสนอแนะได้: ' + (upErr?.message || 'กรุณาลองใหม่อีกครั้ง'));
+          return;
         }
       }
 
@@ -220,6 +233,10 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
         adminComment,
         feedbackUrl
       );
+      if (feedbackUrl) {
+        setExistingFeedbackUrl(feedbackUrl);
+        setFeedbackFile(null);
+      }
       setShowSuccessModal(true);
     } catch (error: any) {
       Alert.alert('เกิดข้อผิดพลาดในการส่งผล', error.message || 'ไม่สามารถบันทึกผลการประเมินได้');
@@ -417,54 +434,76 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
           </View>
 
           {/* 1. Score Summary Banner */}
-          <LinearGradient
-            colors={['#EEFBE7', '#D6F5C9']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            className="rounded-3xl sm:rounded-[36px] p-5 sm:p-8 mb-6 flex-row items-center justify-between border border-green-100 shadow-sm"
+          <View
+            style={{
+              borderRadius: 24,
+              overflow: 'hidden',
+              marginBottom: 24,
+              borderWidth: 1,
+              borderColor: '#C7EABB',
+              backgroundColor: '#EEFBE7',
+              shadowColor: '#5A9E3A',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.08,
+              shadowRadius: 8,
+              elevation: 2,
+            }}
           >
-            <View className="flex-1 pr-2">
-              <T.Label color="#2D6B1A" className="mb-1 font-bold text-xs">TOTAL SCORE</T.Label>
-              <View className="flex-row items-baseline gap-1">
-                <T.Display color="#2D6B1A" className="text-3xl sm:text-4xl md:text-5xl font-black">{totalScore}</T.Display>
-                <T.Display color="#A2CB8B" className="text-lg sm:text-xl font-bold">/100</T.Display>
-              </View>
-            </View>
-            <View
-              className={`px-3 py-3 sm:px-4 sm:py-4 rounded-2xl border items-center justify-center shadow-xs shrink-0 ${totalScore === 0 ? 'bg-white border-slate-100' :
-                  totalScore >= 80 ? 'bg-emerald-50 border-emerald-100' :
-                    totalScore >= 50 ? 'bg-amber-50 border-amber-100' :
-                      'bg-rose-50 border-rose-100'
-                }`}
-              style={{ minWidth: 110, maxWidth: 140 }}
+            <LinearGradient
+              colors={['#EEFBE7', '#D6F5C9']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                paddingHorizontal: 20,
+                paddingVertical: 18,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
             >
-              <View className={`w-8 h-8 rounded-full items-center justify-center mb-1 border ${totalScore === 0 ? 'bg-slate-50 border-slate-100' :
-                  totalScore >= 80 ? 'bg-emerald-100 border-emerald-200' :
-                    totalScore >= 50 ? 'bg-amber-100 border-amber-200' :
-                      'bg-rose-100 border-rose-200'
-                }`}>
-                {totalScore === 0 ? <AlertCircle size={18} color="#94A3B8" /> :
-                  totalScore >= 80 ? <CheckCircle2 size={18} color="#059669" /> :
-                    totalScore >= 50 ? <FileDiff size={18} color="#D97706" /> :
-                      <X size={18} color="#E11D48" />}
+              <View className="flex-1 pr-2">
+                <T.Label color="#2D6B1A" className="mb-1 font-bold text-xs">TOTAL SCORE</T.Label>
+                <View className="flex-row items-baseline gap-1">
+                  <T.Display color="#2D6B1A" className="text-3xl sm:text-4xl md:text-5xl font-black">{totalScore}</T.Display>
+                  <T.Display color="#5A9E3A" className="text-lg sm:text-xl font-bold">/100</T.Display>
+                </View>
               </View>
-              <T.Label
-                className="text-center text-[11px] font-semibold leading-tight"
-                color={
-                  totalScore === 0 ? '#94A3B8' :
-                    totalScore >= 80 ? '#059669' :
-                      totalScore >= 50 ? '#D97706' :
-                        '#E11D48'
-                }
-                numberOfLines={2}
+              <View
+                className={`px-3 py-2.5 sm:px-4 sm:py-3.5 rounded-2xl border items-center justify-center shadow-xs shrink-0 ${totalScore === 0 ? 'bg-white border-slate-100' :
+                    totalScore >= 80 ? 'bg-emerald-50 border-emerald-100' :
+                      totalScore >= 50 ? 'bg-amber-50 border-amber-100' :
+                        'bg-rose-50 border-rose-100'
+                  }`}
+                style={{ minWidth: 110, maxWidth: 140 }}
               >
-                {totalScore === 0 ? 'ยังไม่ได้ประเมิน' :
-                  totalScore >= 80 ? 'แนะนำ : ผ่าน (Accept)' :
-                    totalScore >= 50 ? 'แนะนำ : แก้ไข (Revision)' :
-                      'แนะนำ : ไม่ผ่าน (Reject)'}
-              </T.Label>
-            </View>
-          </LinearGradient>
+                <View className={`w-8 h-8 rounded-full items-center justify-center mb-1 border ${totalScore === 0 ? 'bg-slate-50 border-slate-100' :
+                    totalScore >= 80 ? 'bg-emerald-100 border-emerald-200' :
+                      totalScore >= 50 ? 'bg-amber-100 border-amber-200' :
+                        'bg-rose-100 border-rose-200'
+                  }`}>
+                  {totalScore === 0 ? <AlertCircle size={18} color="#94A3B8" /> :
+                    totalScore >= 80 ? <CheckCircle2 size={18} color="#059669" /> :
+                      totalScore >= 50 ? <FileDiff size={18} color="#D97706" /> :
+                        <X size={18} color="#E11D48" />}
+                </View>
+                <T.Label
+                  className="text-center text-[11px] font-semibold leading-tight"
+                  color={
+                    totalScore === 0 ? '#94A3B8' :
+                      totalScore >= 80 ? '#059669' :
+                        totalScore >= 50 ? '#D97706' :
+                          '#E11D48'
+                  }
+                  numberOfLines={2}
+                >
+                  {totalScore === 0 ? 'ยังไม่ได้ประเมิน' :
+                    totalScore >= 80 ? 'แนะนำ : ผ่าน (Accept)' :
+                      totalScore >= 50 ? 'แนะนำ : แก้ไข (Revision)' :
+                        'แนะนำ : ไม่ผ่าน (Reject)'}
+                </T.Label>
+              </View>
+            </LinearGradient>
+          </View>
 
           {/* 2. Criteria Section */}
           <View className="flex-row items-center gap-3 mb-6 ml-2">
@@ -534,7 +573,7 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
 
           <View className="h-px bg-slate-100 w-full my-8" />
 
-          {/* 3. Decision Section (Clean, Modern, Non-blocking Radio Selection) */}
+          {/* 3. Decision Section (3 Choices matching Web App) */}
           <View className="flex-row items-center gap-3 mb-6 ml-2">
             <View className="w-8 h-8 rounded-xl bg-green-100 items-center justify-center">
               <Scale size={16} color={Colors.accent} />
@@ -545,34 +584,26 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
             </View>
           </View>
 
-          <View className="space-y-4 mb-8">
+          <View className="mb-8">
             <DecisionCard
-              label="1. ตอบรับโดยไม่มีเงื่อนไข (Accept)"
-              desc="บทความมีคุณภาพดีเยี่ยม ไม่ต้องแก้ไขเนื้อหา"
+              label="Accept (ผ่าน)"
+              desc="ไม่ต้องแก้ไขสาระสำคัญ"
               selected={decision === 'accept'}
               theme="emerald"
               onClick={() => !readOnly && setDecision('accept')}
               readOnly={readOnly}
             />
             <DecisionCard
-              label="2. ตอบรับโดยมีเงื่อนไข (Minor Revision)"
-              desc="ต้องแก้ไขเล็กน้อยตามข้อเสนอแนะ ไม่ต้องส่งตรวจซ้ำ"
-              selected={decision === 'minor_revision'}
-              theme="blue"
-              onClick={() => !readOnly && setDecision('minor_revision')}
-              readOnly={readOnly}
-            />
-            <DecisionCard
-              label="3. ปรับปรุงแก้ไขและส่งตรวจใหม่ (Major Revision)"
-              desc="ต้องแก้ไขอย่างมีนัยสำคัญ และส่งให้กรรมการตรวจซ้ำ"
-              selected={decision === 'major_revision'}
+              label="Revision (ตอบรับแบบมีเงื่อนไข)"
+              desc="แก้ไขตามข้อเสนอแนะเพื่อขอดูซ้ำ"
+              selected={decision === 'revision' || decision === 'minor_revision' || decision === 'major_revision'}
               theme="amber"
-              onClick={() => !readOnly && setDecision('major_revision')}
+              onClick={() => !readOnly && setDecision('revision')}
               readOnly={readOnly}
             />
             <DecisionCard
-              label="4. ปฏิเสธการตอบรับ (Reject)"
-              desc="คุณภาพไม่ถึงเกณฑ์มาตรฐาน หรือไม่ตรงกับหัวข้อของงาน"
+              label="Reject (ไม่ผ่าน)"
+              desc="เนื้อหาไม่ตรงตามเกณฑ์หรือไม่สมบูรณ์"
               selected={decision === 'reject'}
               theme="rose"
               onClick={() => !readOnly && setDecision('reject')}
@@ -755,35 +786,29 @@ interface DecisionCardProps {
   label: string;
   desc: string;
   selected: boolean;
-  theme: 'emerald' | 'blue' | 'amber' | 'rose';
+  theme: 'emerald' | 'amber' | 'rose';
   onClick: () => void;
   readOnly: boolean;
 }
 
 const themeStyles = {
   emerald: {
-    selectedBg: '#ECFDF5',
-    selectedBorder: '#10B981',
-    activeColor: '#059669',
-    radioActive: '#059669',
-  },
-  blue: {
-    selectedBg: '#EFF6FF',
-    selectedBorder: '#3B82F6',
-    activeColor: '#2563EB',
-    radioActive: '#2563EB',
+    selectedBg: '#F0FDF4',
+    selectedBorder: '#16A34A',
+    activeColor: '#15803D',
+    radioActive: '#16A34A',
   },
   amber: {
     selectedBg: '#FFFBEB',
     selectedBorder: '#F59E0B',
-    activeColor: '#D97706',
-    radioActive: '#D97706',
+    activeColor: '#B45309',
+    radioActive: '#F59E0B',
   },
   rose: {
-    selectedBg: '#FFF1F2',
-    selectedBorder: '#F43F5E',
-    activeColor: '#E11D48',
-    radioActive: '#E11D48',
+    selectedBg: '#FEF2F2',
+    selectedBorder: '#DC2626',
+    activeColor: '#B91C1C',
+    radioActive: '#DC2626',
   },
 };
 
@@ -796,37 +821,47 @@ const DecisionCard = ({ label, desc, selected, theme, onClick, readOnly }: Decis
       activeOpacity={readOnly ? 1 : 0.7}
       style={{
         backgroundColor: selected ? currentTheme.selectedBg : '#FFFFFF',
-        borderColor: selected ? currentTheme.selectedBorder : '#E2E8F0',
+        borderColor: selected ? currentTheme.selectedBorder : '#E7E5E4',
         borderWidth: selected ? 2 : 1.5,
         borderRadius: 24,
-        padding: 20,
+        paddingHorizontal: 20,
+        paddingVertical: 18,
         marginBottom: 12,
         flexDirection: 'row',
         alignItems: 'center',
         opacity: readOnly && !selected ? 0.45 : 1,
         shadowColor: selected ? currentTheme.activeColor : '#000',
-        shadowOffset: { width: 0, height: selected ? 4 : 1 },
-        shadowOpacity: selected ? 0.12 : 0.04,
-        shadowRadius: selected ? 8 : 3,
-        elevation: selected ? 3 : 1,
+        shadowOffset: { width: 0, height: selected ? 3 : 1 },
+        shadowOpacity: selected ? 0.08 : 0.03,
+        shadowRadius: selected ? 6 : 2,
+        elevation: selected ? 2 : 1,
       }}
     >
-      {/* Radio Circle Indicator */}
+      {/* Radio Circle Indicator (Matches Web App Radio) */}
       <View
         style={{
           width: 24,
           height: 24,
           borderRadius: 12,
-          borderWidth: selected ? 2 : 2,
-          borderColor: selected ? currentTheme.radioActive : '#CBD5E1',
-          backgroundColor: selected ? currentTheme.radioActive : '#FFFFFF',
+          borderWidth: 2,
+          borderColor: selected ? currentTheme.radioActive : '#D6D3D1',
+          backgroundColor: '#FFFFFF',
           alignItems: 'center',
           justifyContent: 'center',
           marginRight: 16,
           flexShrink: 0,
         }}
       >
-        {selected && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
+        {selected && (
+          <View
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: 6,
+              backgroundColor: currentTheme.radioActive,
+            }}
+          />
+        )}
       </View>
 
       {/* Label and Description */}
@@ -835,7 +870,7 @@ const DecisionCard = ({ label, desc, selected, theme, onClick, readOnly }: Decis
           style={{ 
             fontSize: 15, 
             fontWeight: '700',
-            color: selected ? currentTheme.activeColor : '#1E293B',
+            color: selected ? currentTheme.activeColor : '#292524',
             marginBottom: 3,
             fontFamily: 'Sarabun_700Bold'
           }}
@@ -845,7 +880,7 @@ const DecisionCard = ({ label, desc, selected, theme, onClick, readOnly }: Decis
         <T.Body 
           style={{ 
             fontSize: 12, 
-            color: selected ? '#475569' : '#64748B',
+            color: selected ? '#57534E' : '#78716C',
             fontFamily: 'Sarabun_400Regular',
             lineHeight: 18
           }}

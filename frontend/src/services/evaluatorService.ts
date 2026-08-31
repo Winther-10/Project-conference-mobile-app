@@ -322,25 +322,71 @@ export const evaluatorService = {
     const ext = fileNameOnly.includes('.') ? fileNameOnly.split('.').pop() : 'pdf';
     const fileName = `${assignmentId}_feedback_${Date.now()}.${ext}`;
     const filePath = `feedback/${fileName}`;
+    const mimeType = file.mimeType || file.type || 'application/octet-stream';
 
-    let body: any = file;
-    if (file.file) {
-      body = file.file;
-    } else if (file.uri && Platform.OS !== 'web') {
-      const response = await fetch(file.uri);
-      body = await response.blob();
+    // Helper ในการลองอัปโหลดไปยัง Bucket ที่ระบุ
+    const tryUploadToBucket = async (bucket: string) => {
+      // 1. บน Web: ใช้ File / Blob โดยตรง
+      if (Platform.OS === 'web') {
+        const body = file.file || file;
+        return await supabase.storage.from(bucket).upload(filePath, body, {
+          upsert: true,
+          contentType: mimeType
+        });
+      }
+
+      // 2. บน Mobile Native (Android/iOS): ใช้ FormData
+      try {
+        const formData = new FormData();
+        formData.append('file', {
+          uri: Platform.OS === 'android' ? file.uri : file.uri.replace('file://', ''),
+          name: fileName,
+          type: mimeType
+        } as any);
+
+        const res = await supabase.storage.from(bucket).upload(filePath, formData, {
+          upsert: true,
+          contentType: mimeType
+        });
+        if (!res.error) return res;
+      } catch (formErr) {
+        console.warn(`FormData upload to ${bucket} failed:`, formErr);
+      }
+
+      // 3. Fallback: ลองดึง Blob จาก URI ผ่าน fetch
+      if (file.uri) {
+        try {
+          const fetchRes = await fetch(file.uri);
+          const blobData = await fetchRes.blob();
+          return await supabase.storage.from(bucket).upload(filePath, blobData, {
+            upsert: true,
+            contentType: mimeType
+          });
+        } catch (blobErr) {
+          console.warn(`Blob upload to ${bucket} failed:`, blobErr);
+        }
+      }
+
+      return { data: null, error: new Error(`Failed to upload to ${bucket}`) };
+    };
+
+    // ขั้นที่ 1: ลองอัปโหลดไปยัง bucket 'feedback_files'
+    let uploadRes = await tryUploadToBucket('feedback_files');
+    if (!uploadRes.error) {
+      const { data } = supabase.storage.from('feedback_files').getPublicUrl(filePath);
+      return data.publicUrl;
     }
 
-    const { error: uploadError } = await supabase.storage
-      .from('feedback_files')
-      .upload(filePath, body, {
-        upsert: true,
-        contentType: file.mimeType || file.type || 'application/octet-stream'
-      });
+    // ขั้นที่ 2: Fallback ไปยัง bucket 'papers' (ซึ่งมีอยู่ในระบบเสมอ)
+    console.warn('Upload to feedback_files failed, falling back to papers bucket:', uploadRes.error);
+    uploadRes = await tryUploadToBucket('papers');
+    if (!uploadRes.error) {
+      const { data } = supabase.storage.from('papers').getPublicUrl(filePath);
+      return data.publicUrl;
+    }
 
-    if (uploadError) throw uploadError;
-    const { data } = supabase.storage.from('feedback_files').getPublicUrl(filePath);
-    return data.publicUrl;
+    // หากล้มเหลวทั้ง 2 bucket ให้โยน error เพื่อหยุดการส่งฟอร์ม
+    throw uploadRes.error || new Error('ไม่สามารถอัปโหลดไฟล์ข้อเสนอแนะได้');
   },
 
   /**
