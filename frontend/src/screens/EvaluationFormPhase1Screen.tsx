@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, Text, TouchableOpacity, ScrollView, TextInput, Platform, 
-  Alert, ActivityIndicator, Linking, Keyboard, Modal, useWindowDimensions 
+import {
+  View, Text, TouchableOpacity, ScrollView, TextInput, Platform,
+  Alert, ActivityIndicator, Linking, Keyboard, Modal, useWindowDimensions
 } from 'react-native';
-import { 
-  ChevronLeft, FileText, Edit, AlertCircle, X, Scale, Send, 
-  BookOpen, FileDiff, CheckCircle2, UploadCloud, Paperclip, 
+import {
+  ChevronLeft, FileText, Edit, AlertCircle, X, Scale, Send,
+  BookOpen, FileDiff, CheckCircle2, UploadCloud, Paperclip,
   Trash2, PenLine, ExternalLink, Layers, ShieldCheck, Eye, Edit3,
   Plus, Minus, Check
 } from 'lucide-react-native';
@@ -20,15 +20,15 @@ import { supabase } from '../lib/supabase';
 
 export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
-  const { 
-    paperId = 'CS-000', 
-    assignmentId, 
-    title = 'Untitled Article', 
-    pdfUrl, 
-    docxUrl, 
-    readOnly = false, 
-    authorName, 
-    authorUni 
+  const {
+    paperId = 'CS-000',
+    assignmentId,
+    title = 'Untitled Article',
+    pdfUrl,
+    docxUrl,
+    readOnly = false,
+    authorName,
+    authorUni
   } = (route.params || {}) as any;
 
   const [criteriaList, setCriteriaList] = useState<Array<{ id: string; key: string; label: string; max: number; desc: string }>>([
@@ -205,7 +205,7 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
   const performSubmit = async () => {
     try {
       setIsSubmitting(true);
-      
+
       let feedbackUrl = existingFeedbackUrl;
       if (feedbackFile) {
         try {
@@ -254,7 +254,7 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
       Alert.alert('ข้อผิดพลาด', 'ไม่พบรหัสการมอบหมายงาน (Assignment ID)');
       return;
     }
-    
+
     // ตรวจสอบว่ากรอกคะแนนครบทุกหัวข้อหรือไม่
     const unscoredCriteria = criteriaList.filter(c => scores[c.id] === undefined || scores[c.id] === '');
     if (unscoredCriteria.length > 0) {
@@ -276,8 +276,8 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
   };
 
   return (
-    <SafeAreaView 
-      style={isWeb ? { height: windowHeight, backgroundColor: '#F8FAFC' } : { flex: 1, backgroundColor: '#F8FAFC' }} 
+    <SafeAreaView
+      style={isWeb ? { height: windowHeight, backgroundColor: '#F8FAFC' } : { flex: 1, backgroundColor: '#F8FAFC' }}
       edges={['top']}
     >
       {/* Confirmation Modal */}
@@ -318,13 +318,13 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
       </Modal>
 
       {/* Success Modal */}
-      <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => {}}>
+      <Modal visible={showSuccessModal} transparent animationType="fade" onRequestClose={() => { }}>
         <View className="flex-1 bg-black/60 items-center justify-center px-8" style={{ justifyContent: 'center', alignItems: 'center' }}>
-          <View 
-            style={{ 
-              backgroundColor: '#FFFFFF', 
-              borderRadius: 32, 
-              padding: 40, 
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 32,
+              padding: 40,
               width: '100%',
               maxWidth: 420,
               alignItems: 'center',
@@ -391,9 +391,9 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
           <T.Body className="text-slate-400 mt-3">กำลังโหลดข้อมูลการประเมิน...</T.Body>
         </View>
       ) : (
-        <ScrollView 
-          className="flex-1" 
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 120 }} 
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 120 }}
           showsVerticalScrollIndicator={isWeb}
           style={{ flex: 1, backgroundColor: '#F8FAFC' }}
         >
@@ -470,16 +470,16 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
               </View>
               <View
                 className={`px-3 py-2.5 sm:px-4 sm:py-3.5 rounded-2xl border items-center justify-center shadow-xs shrink-0 ${totalScore === 0 ? 'bg-white border-slate-100' :
-                    totalScore >= 80 ? 'bg-emerald-50 border-emerald-100' :
-                      totalScore >= 50 ? 'bg-amber-50 border-amber-100' :
-                        'bg-rose-50 border-rose-100'
+                  totalScore >= 80 ? 'bg-emerald-50 border-emerald-100' :
+                    totalScore >= 50 ? 'bg-amber-50 border-amber-100' :
+                      'bg-rose-50 border-rose-100'
                   }`}
                 style={{ minWidth: 110, maxWidth: 140 }}
               >
                 <View className={`w-8 h-8 rounded-full items-center justify-center mb-1 border ${totalScore === 0 ? 'bg-slate-50 border-slate-100' :
-                    totalScore >= 80 ? 'bg-emerald-100 border-emerald-200' :
-                      totalScore >= 50 ? 'bg-amber-100 border-amber-200' :
-                        'bg-rose-100 border-rose-200'
+                  totalScore >= 80 ? 'bg-emerald-100 border-emerald-200' :
+                    totalScore >= 50 ? 'bg-amber-100 border-amber-200' :
+                      'bg-rose-100 border-rose-200'
                   }`}>
                   {totalScore === 0 ? <AlertCircle size={18} color="#94A3B8" /> :
                     totalScore >= 80 ? <CheckCircle2 size={18} color="#059669" /> :
@@ -526,7 +526,7 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
 
                     {/* Score Input Box with Max Pill */}
                     <View className="items-center shrink-0">
-                      <View 
+                      <View
                         className="bg-slate-50 border-2 border-emerald-300 rounded-2xl items-center justify-center px-2"
                         style={{ width: 80, height: 60 }}
                       >
@@ -665,7 +665,7 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
             </View>
             <View className="flex-1">
               <T.Headline className="text-slate-800 font-bold">แนบไฟล์ข้อเสนอแนะเพิ่มเติม (ถ้ามี)</T.Headline>
-              <T.Body className="text-slate-400 text-xs mt-0.5">ไฟล์บทความที่มีการ Track Changes หรือเขียนคอมเมนต์</T.Body>
+              <T.Body className="text-slate-400 text-xs mt-0.5">อัปโหลดไฟล์ข้อเสนอแนะเพิ่มเติม (PDF/Word ที่ตรวจแก้แล้ว) เพื่อส่งให้ผู้แต่งนำกลับไปแก้ไข</T.Body>
             </View>
           </View>
 
@@ -749,7 +749,7 @@ export default function EvaluationFormPhase1Screen({ navigation, route }: any) {
 
       {/* Footer Button with Safe Insets for Android Navigation Bar */}
       {!readOnly && (
-        <View 
+        <View
           className="bg-white border-t border-slate-100 shadow-md"
           style={{
             paddingHorizontal: 20,
@@ -866,9 +866,9 @@ const DecisionCard = ({ label, desc, selected, theme, onClick, readOnly }: Decis
 
       {/* Label and Description */}
       <View style={{ flex: 1 }}>
-        <T.Headline 
-          style={{ 
-            fontSize: 15, 
+        <T.Headline
+          style={{
+            fontSize: 15,
             fontWeight: '700',
             color: selected ? currentTheme.activeColor : '#292524',
             marginBottom: 3,
@@ -877,9 +877,9 @@ const DecisionCard = ({ label, desc, selected, theme, onClick, readOnly }: Decis
         >
           {label}
         </T.Headline>
-        <T.Body 
-          style={{ 
-            fontSize: 12, 
+        <T.Body
+          style={{
+            fontSize: 12,
             color: selected ? '#57534E' : '#78716C',
             fontFamily: 'Sarabun_400Regular',
             lineHeight: 18
